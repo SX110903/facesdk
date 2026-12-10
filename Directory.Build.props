@@ -20,7 +20,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- net48 no referencia System.Net.Http por defecto y aquí no se usa red. -->
+    <!-- La única red de Tai es la de Tai.Updates, a través de Velopack: usarla en otro sitio tiene que ser algo explícito. -->
     <Using Remove="System.Net.Http" />
   </ItemGroup>
+
+  <!-- Cómo se publica la app: autocontenida, compilada de antemano y recortada. -->
+  <Import Project="src/Tai.App/publicacion.props" Condition="'$(MSBuildProjectName)' == 'Tai.App'" />
 </Project>

@@ -1,0 +1,33 @@
+<Project>
+
+  <!--
+    Cómo se publica la app. Directory.Build.props lo importa solo para Tai.App, así que el csproj
+    no tiene que hacer nada; si una opción da problemas, se cambia allí y gana. Las cifras que
+    hay detrás de cada decisión están en docs/arquitectura.md.
+  -->
+  <PropertyGroup>
+    <!-- Los dos sistemas en el lock file, para que cualquiera de ellos se publique con -locked-mode. -->
+    <RuntimeIdentifiers>win-x64;linux-x64</RuntimeIdentifiers>
+    <!-- Código nativo de antemano: arranca en la mitad de tiempo a cambio de un 15% más de disco. -->
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <!-- Solo se recorta lo marcado como recortable (el runtime, Avalonia, Tai.Updates); el resto va entero. -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <!-- Tai habla solo español y no formatea nada según la región: sin ICU arranca antes y ocupa menos memoria. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Lo que no hace falta en una app de escritorio y el recortador puede quitar. -->
+    <EventSourceSupport>false</EventSourceSupport>
+    <MetricsSupport>false</MetricsSupport>
+    <HttpActivityPropagationSupport>false</HttpActivityPropagationSupport>
+    <!-- Los pdb no entran en el paquete de todas formas; así tampoco ocupan en la CI. -->
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
+
+  <!-- SkiaSharp trae en Windows 100 MB de símbolos nativos que no sirven de nada en la carpeta publicada. -->
+  <Target Name="DropNativeSymbols" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
+
+</Project>
