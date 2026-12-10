@@ -21,6 +21,13 @@ public partial class App : Application
             return;
         }
 
+        if (e.Args.Length >= 3 && e.Args[0] == "--experimento")
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Shutdown(Experiment.Run(e.Args[1], e.Args[2], e.Args.Skip(3).ToArray()));
+            return;
+        }
+
         DispatcherUnhandledException += OnUnhandledException;
 
         try

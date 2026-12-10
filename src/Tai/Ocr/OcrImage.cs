@@ -22,7 +22,9 @@ internal sealed class PreparedImage(SoftwareBitmap bitmap, double scale) : IDisp
 internal static class OcrImage
 {
     private const double PageUpscale = 2.0;
-    private const double CompositeUpscale = 3.0;
+    internal static double CompositeUpscale = 3.0;
+    internal static bool CompositeInvert = true;
+    internal static bool CompositeThreshold;
 
     // Por encima de esto, decodificar la captura ampliada gastaría demasiada memoria.
     private const double MaxDecodedSide = 6000;
@@ -77,7 +79,20 @@ internal static class OcrImage
             target.CopyFrom(decoded.Pixels, Scaled(piece.Source, scale), Scaled(piece.Target, scale));
         }
 
-        ToDarkTextOnLight(target.Bgra);
+        if (CompositeInvert)
+        {
+            ToDarkTextOnLight(target.Bgra);
+        }
+
+        if (CompositeThreshold)
+        {
+            for (var i = 0; i < target.Bgra.Length; i += 4)
+            {
+                var v = target.Bgra[i] < 160 ? (byte)0 : (byte)255;
+                target.Bgra[i] = v; target.Bgra[i + 1] = v; target.Bgra[i + 2] = v;
+            }
+        }
+
         return new PreparedImage(target.ToBitmap(), scale);
     }
 

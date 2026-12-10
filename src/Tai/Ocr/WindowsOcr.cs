@@ -2,6 +2,8 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Tai.Core.Ocr;
 using Windows.Globalization;
+using Windows.Graphics.Imaging;
+using Windows.Storage.Streams;
 using Windows.Media.Ocr;
 using OcrWord = Tai.Core.Ocr.OcrWord;
 using WinRect = Windows.Foundation.Rect;
@@ -40,8 +42,29 @@ internal sealed class WindowsOcr : ITextRecognizer
         return new OcrPage(await RecognizeAsync(prepared, cancellationToken).ConfigureAwait(false), composite.Width, composite.Height);
     }
 
+    internal static string? DumpPath;
+
+    private static async Task DumpAsync(SoftwareBitmap bitmap, string path)
+    {
+        using var stream = new InMemoryRandomAccessStream();
+        var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream).AsTask().ConfigureAwait(false);
+        encoder.SetSoftwareBitmap(bitmap);
+        await encoder.FlushAsync().AsTask().ConfigureAwait(false);
+        var reader = new DataReader(stream.GetInputStreamAt(0));
+        await reader.LoadAsync((uint)stream.Size).AsTask().ConfigureAwait(false);
+        var bytes = new byte[stream.Size];
+        reader.ReadBytes(bytes);
+        File.WriteAllBytes(path, bytes);
+    }
+
     private async Task<IEnumerable<OcrWord>> RecognizeAsync(PreparedImage prepared, CancellationToken cancellationToken)
     {
+        if (DumpPath is { } dump)
+        {
+            DumpPath = null;
+            await DumpAsync(prepared.Bitmap, dump).ConfigureAwait(false);
+        }
+
         var engine = _engine ?? throw new OcrUnavailableException();
         var result = await engine.RecognizeAsync(prepared.Bitmap).AsTask(cancellationToken).ConfigureAwait(false);
 

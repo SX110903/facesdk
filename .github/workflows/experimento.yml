@@ -1,0 +1,28 @@
+name: Experimento OCR
+on:
+  push:
+    branches: [experimento-ocr]
+permissions:
+  contents: read
+jobs:
+  ocr:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+      - run: dotnet build src/Tai/Tai.csproj -c Release
+      - name: Experimento
+        run: |
+          $imgs = @('docs\img\ficha-ejemplo.png') + (Get-ChildItem experimento\*.png | ForEach-Object { $_.FullName })
+          $p = Start-Process -FilePath src\Tai\bin\Release\net48\Tai.exe -ArgumentList (@('--experimento', 'exp.txt', 'dump') + $imgs) -Wait -PassThru -NoNewWindow
+          Get-Content exp.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dump
+          path: |
+            dump/
+            exp.txt
+          retention-days: 2
