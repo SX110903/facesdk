@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Tai.App.Tests</RootNamespace>
+    <!-- Los nombres de los tests llevan guiones bajos para que se lean como frases. -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Avalonia.Headless" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Tai.App\Tai.App.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- La misma ficha simulada que usan los tests de Tai.Core: una sola fuente de verdad. -->
+    <Compile Include="..\Tai.Core.Tests\MdcCapture.cs" Link="Muestras\MdcCapture.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

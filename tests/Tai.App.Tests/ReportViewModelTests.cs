@@ -1,0 +1,184 @@
+using Tai.App.Input;
+using Tai.App.Tests.Muestras;
+using Tai.App.ViewModels;
+using Tai.Core.Fichas;
+using Tai.Core.Informes;
+
+namespace Tai.App.Tests;
+
+public class ReportViewModelTests
+{
+    private static readonly Ficha Marta = new()
+    {
+        Name = "Marta Ibáñez Cano",
+        Code = "#ZT4R",
+        Sex = Sex.Female,
+        Age = 31,
+        Ethnicity = "Caucásica",
+        Residence = "Vinewood",
+        ActiveByC = 0,
+        Bolos = 1,
+        Arrests = 3,
+    };
+
+    [Fact]
+    public Task Takes_its_texts_from_the_ficha() => Ui.RunAsync(() =>
+    {
+        using var bench = Workbench.WithCapture();
+
+        bench.Report.UseFicha(Marta);
+
+        var report = bench.Report;
+        Assert.Equal(TiReport.FirstName(Marta), report.FirstName.Value);
+        Assert.Equal(TiReport.LastName(Marta), report.LastName.Value);
+        Assert.Equal("#ZT4R", report.Id.Value);
+        Assert.Equal("Marta Ibáñez Cano #ZT4R", report.Caption.Value);
+        Assert.Equal(TiReport.Observations(Marta), report.Observations.Value);
+        Assert.Equal(TiReport.Date(DateTimeOffset.Now), report.Date.Value);
+        Assert.Equal("Informe TI Marta Ibáñez Cano #ZT4R.png", report.SuggestedFileName);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Keeps_what_the_user_typed_until_the_next_capture() => Ui.RunAsync(() =>
+    {
+        using var bench = Workbench.WithCapture();
+        bench.Report.UseFicha(Marta);
+
+        bench.Report.LastName.Value = "Ibáñez";
+        bench.Report.UseFicha(Marta with { Name = "Marta Ibáñez" });
+
+        Assert.Equal("Ibáñez", bench.Report.LastName.Value);
+        Assert.Equal("Marta Ibáñez #ZT4R", bench.Report.Caption.Value);
+
+        bench.Report.UseCapture(SampleCapture.Png(), null);
+        bench.Report.UseFicha(Marta);
+
+        Assert.Equal(TiReport.LastName(Marta), bench.Report.LastName.Value);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Remembers_who_signs_and_who_asks() => Ui.RunAsync(() =>
+    {
+        using var bench = Workbench.WithCapture();
+
+        bench.Report.Agent = "Ana Ruiz [1234]";
+        bench.Report.Requester = "Luis Vega";
+        bench.Report.RequesterDepartment = "Fiscalía";
+
+        var saved = bench.Store.Load();
+        Assert.Equal("Ana Ruiz [1234]", saved.Agent);
+        Assert.Equal("Luis Vega", saved.Requester);
+        Assert.Equal("Fiscalía", saved.RequesterDepartment);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Copies_the_report_as_an_image_and_says_what_is_missing() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        bench.Report.UseFicha(Marta);
+
+        await bench.Report.CopyAsync();
+
+        Assert.NotNull(bench.Clipboard.Image);
+        Assert.Equal("Informe copiado, pero le falta el agente resolutor, el ticket y la coincidencia. Pégalo con Ctrl+V.", bench.Report.Feedback);
+        Assert.Equal(StatusKind.Warning, bench.Main.StatusKind);
+    });
+
+    [Fact]
+    public Task A_complete_report_is_copied_without_warnings() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        bench.Report.UseFicha(Marta);
+        bench.Report.Agent = "Ana Ruiz [1234]";
+        bench.Report.Ticket = "4821";
+        bench.Report.Match = "97 %";
+
+        await bench.Report.CopyAsync();
+
+        Assert.Equal("Informe copiado como imagen. Pégalo con Ctrl+V donde lo entregues.", bench.Report.Feedback);
+        Assert.Equal(StatusKind.Success, bench.Main.StatusKind);
+    });
+
+    [Fact]
+    public Task Saves_the_png_through_the_stream_it_is_given() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        bench.Report.UseFicha(Marta);
+        bench.Report.Agent = "Ana Ruiz [1234]";
+        bench.Report.Ticket = "4821";
+        bench.Report.Match = "97 %";
+        using var destination = new MemoryStream();
+
+        await bench.Report.SaveAsync(() => Task.FromResult<Stream>(new NonClosingStream(destination)), "informe.png");
+
+        Assert.StartsWith("PNG guardado: informe.png", bench.Report.Feedback, StringComparison.Ordinal);
+        Assert.Equal((8, 8), CaptureSource.SizeOf(destination.ToArray()));
+    });
+
+    [Fact]
+    public Task Takes_the_photo_of_the_ficha_from_the_capture() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+
+        await bench.ReadSampleAsync();
+
+        Assert.True(bench.Report.HasPhoto);
+        Assert.InRange(bench.Report.Photo!.PixelSize.Width, 150, 260);
+    });
+
+    [Fact]
+    public Task Hides_the_photo_when_the_ficha_does_not_load_it() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        await bench.ReadSampleAsync();
+
+        bench.Main.PhotoMissing = true;
+
+        Assert.False(bench.Report.HasPhoto);
+    });
+
+    [Fact]
+    public Task Accepts_another_photo_and_rejects_what_is_not_an_image() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+
+        await bench.Report.UsePhotoAsync(() => Task.FromResult<byte[]?>(SampleCapture.Png()));
+        Assert.True(bench.Report.HasPhoto);
+        Assert.Equal("Foto cambiada.", bench.Report.Feedback);
+
+        await bench.Report.UsePhotoAsync(() => Task.FromResult<byte[]?>([1, 2, 3, 4]));
+        Assert.Equal(StatusKind.Error, bench.Main.StatusKind);
+        Assert.True(bench.Report.HasPhoto);
+    });
+
+    /// <summary>Deja leer el contenido después de que el informe cierre el flujo que se le dio.</summary>
+    private sealed class NonClosingStream(MemoryStream inner) : Stream
+    {
+        public override bool CanRead => inner.CanRead;
+
+        public override bool CanSeek => inner.CanSeek;
+
+        public override bool CanWrite => inner.CanWrite;
+
+        public override long Length => inner.Length;
+
+        public override long Position
+        {
+            get => inner.Position;
+            set => inner.Position = value;
+        }
+
+        public override void Flush() => inner.Flush();
+
+        public override int Read(byte[] buffer, int offset, int count) => inner.Read(buffer, offset, count);
+
+        public override long Seek(long offset, SeekOrigin origin) => inner.Seek(offset, origin);
+
+        public override void SetLength(long value) => inner.SetLength(value);
+
+        public override void Write(byte[] buffer, int offset, int count) => inner.Write(buffer, offset, count);
+    }
+}
