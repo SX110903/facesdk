@@ -13,16 +13,14 @@ permissions:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
-  CYCLONEDX_VERSION: 6.3.2
+  AVALONIA_TELEMETRY_OPTOUT: 1
 
 jobs:
-  publicar:
-    runs-on: windows-latest
-    timeout-minutes: 30
-    permissions:
-      contents: write
-      id-token: write
-      attestations: write
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,17 +29,51 @@ jobs:
       - name: Comprobar versión
         id: version
         run: |
-          $declarada = (Select-Xml -Path Directory.Build.props -XPath '/Project/PropertyGroup/Version').Node.InnerText
-          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
-            if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'Solo se publica desde main.' }
-            $version = $declarada
-          } else {
-            $version = $env:GITHUB_REF_NAME.Substring(1)
-          }
-          if ($version -ne $declarada) {
-            throw "La etiqueta $env:GITHUB_REF_NAME no coincide con la versión $declarada de Directory.Build.props."
-          }
-          "version=$version" >> $env:GITHUB_OUTPUT
+          declarada=$(python3 -c "import xml.etree.ElementTree as X; print(X.parse('Directory.Build.props').find('.//Version').text)")
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            if [ "$GITHUB_REF" != refs/heads/main ]; then
+              echo '::error::Solo se publica desde main.'
+              exit 1
+            fi
+            version=$declarada
+          else
+            version=${GITHUB_REF_NAME#v}
+          fi
+          if [ "$version" != "$declarada" ]; then
+            echo "::error::La etiqueta $GITHUB_REF_NAME no coincide con la versión $declarada de Directory.Build.props."
+            exit 1
+          fi
+
+          # El paquete que crea vpk lo aplica la biblioteca Velopack dentro de Tai: tienen que ir a la par.
+          velopack=$(python3 -c "import xml.etree.ElementTree as X; print(next(p.get('Version') for p in X.parse('Directory.Packages.props').iter('PackageVersion') if p.get('Include') == 'Velopack'))")
+          vpk=$(python3 -c "import json; print(json.load(open('.config/dotnet-tools.json'))['tools']['vpk']['version'])")
+          if [ "$velopack" != "$vpk" ]; then
+            echo "::error::Velopack $velopack (Directory.Packages.props) y vpk $vpk (.config/dotnet-tools.json) tienen que ser la misma versión."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  empaquetar:
+    name: ${{ matrix.channel }}
+    needs: version
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+            channel: linux
+          - os: windows-latest
+            rid: win-x64
+            channel: win
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       # Sin caché de NuGet: lo que se publica se compila solo con paquetes descargados en esta ejecución.
       - uses: actions/setup-dotnet@v6
@@ -49,95 +81,176 @@ jobs:
           global-json-file: global.json
 
       - name: Restaurar
-        run: dotnet restore Tai.slnx --locked-mode
+        run: |
+          dotnet restore Tai.slnx --locked-mode
+          dotnet tool restore
 
       - name: Compilar
         run: dotnet build Tai.slnx -c Release --no-restore
 
-      - name: Tests
-        run: dotnet test --project tests/Tai.Core.Tests/Tai.Core.Tests.csproj -c Release --no-build
+      - name: Tests (Linux)
+        if: runner.os == 'Linux'
+        run: dotnet test --solution Tai.slnx -c Release --no-build -f net10.0
+
+      - name: Tests (Windows)
+        if: runner.os == 'Windows'
+        run: dotnet test --solution Tai.slnx -c Release --no-build
 
       - name: Publicar
-        run: dotnet publish src/Tai/Tai.csproj -c Release -o publish --no-restore
+        run: dotnet publish src/Tai.App/Tai.App.csproj -c Release -r ${{ matrix.rid }} --self-contained --no-restore -o publish
 
-      - name: Prueba de humo
+      - name: Prueba de humo (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb squashfs-tools zstd
+          xvfb-run -a ./publish/Tai --diagnostico informe.txt docs/img/ficha-ejemplo.png
+          codigo=$?
+          if [ -f informe.txt ]; then cat informe.txt; fi
+          exit $codigo
+
+      - name: Prueba de humo (Windows)
+        if: runner.os == 'Windows'
         run: |
           $p = Start-Process -FilePath publish\Tai.exe -ArgumentList '--diagnostico', 'informe.txt', 'docs\img\ficha-ejemplo.png' -Wait -PassThru -NoNewWindow
           if (Test-Path informe.txt) { Get-Content informe.txt }
           if ($p.ExitCode -ne 0) { throw "Tai.exe --diagnostico terminó con código $($p.ExitCode)." }
 
-      - name: Empaquetar
+      # La release anterior sirve de base para el paquete delta, que es lo que bajan los usuarios al actualizar.
+      # Si no hay ninguna de este canal, vpk avisa y sigue.
+      - name: Descargar la release anterior
+        shell: bash
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: dotnet vpk download github --repoUrl "https://github.com/$GITHUB_REPOSITORY" --channel ${{ matrix.channel }} --token "$GH_TOKEN" --outputDir releases --skip-updates -x
+
+      - name: Empaquetar (Linux)
+        if: runner.os == 'Linux'
+        run: >
+          dotnet vpk pack --packId Tai --packVersion "$VERSION" --packDir publish --mainExe Tai
+          --packTitle Tai --packAuthors "SX110903 y colaboradores" --icon docs/img/icono.png
+          --channel linux --outputDir releases --skip-updates -x
+
+      - name: Empaquetar (Windows)
+        if: runner.os == 'Windows'
+        run: >
+          dotnet vpk pack --packId Tai --packVersion "$env:VERSION" --packDir publish --mainExe Tai.exe
+          --packTitle Tai --packAuthors "SX110903 y colaboradores" --icon docs/img/icono.ico
+          --channel win --outputDir releases --skip-updates -x
+
+      # Solo lo nuevo: la release anterior descargada arriba no se vuelve a subir.
+      - name: Separar lo que se publica
+        shell: bash
         run: |
-          foreach ($f in 'Tai.exe', 'Tai.exe.config', 'Tai.Core.dll') {
-            if (-not (Test-Path "publish\$f")) { throw "Falta $f en la carpeta publish." }
-          }
-          New-Item -ItemType Directory -Path dist | Out-Null
-          $contenido = @(Get-ChildItem publish | Where-Object Extension -ne '.pdb') + @(Get-Item LICENSE, README.md, CHANGELOG.md)
-          Compress-Archive -LiteralPath $contenido.FullName -DestinationPath "dist\Tai-$env:VERSION-win.zip"
+          mkdir dist
+          jq -r '.[].RelativeFileName' "releases/assets.${{ matrix.channel }}.json" | while read -r archivo; do
+            cp "releases/$archivo" dist/
+          done
+          cp "releases/releases.${{ matrix.channel }}.json" dist/
+          ls -l dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.channel }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  publicar:
+    needs: [version, empaquetar]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
 
       - name: SBOM
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          $herramientas = Join-Path $env:RUNNER_TEMP cyclonedx
-          dotnet tool install CycloneDX --version $env:CYCLONEDX_VERSION --tool-path $herramientas
-          & "$herramientas\dotnet-CycloneDX" src/Tai/Tai.csproj --recursive --include-project-references --disable-package-restore `
-            --output-format Json --set-name Tai --set-version $env:VERSION --output dist --filename "Tai-$env:VERSION-sbom.cdx.json"
+          dotnet restore src/Tai.App/Tai.App.csproj --locked-mode
+          dotnet tool restore
+          dotnet CycloneDX src/Tai.App/Tai.App.csproj --recursive --include-project-references --disable-package-restore \
+            --output-format Json --set-name Tai --set-version "$VERSION" --output dist --filename "Tai-$VERSION-sbom.cdx.json"
 
       - name: Sumas SHA-256
         run: |
-          $lineas = Get-ChildItem dist -File | ForEach-Object {
-            '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name
-          }
-          # Saltos de línea LF para que sha256sum -c funcione también fuera de Windows.
-          [IO.File]::WriteAllText((Join-Path $PWD dist/SHA256SUMS.txt), ($lineas -join "`n") + "`n")
-          Get-Content dist/SHA256SUMS.txt
+          cd dist
+          sha256sum -- * > ../SHA256SUMS.txt
+          mv ../SHA256SUMS.txt .
+          cat SHA256SUMS.txt
 
       - name: Atestación de procedencia
         uses: actions/attest@v4
         with:
-          subject-path: dist/Tai-${{ steps.version.outputs.version }}-win.zip
+          subject-path: |
+            dist/Tai-Setup.exe
+            dist/Tai-Portable.zip
+            dist/Tai.AppImage
+            dist/*.nupkg
 
       - name: Atestación del SBOM
         uses: actions/attest@v4
         with:
-          subject-path: dist/Tai-${{ steps.version.outputs.version }}-win.zip
-          sbom-path: dist/Tai-${{ steps.version.outputs.version }}-sbom.cdx.json
+          subject-path: |
+            dist/Tai-Setup.exe
+            dist/Tai-Portable.zip
+            dist/Tai.AppImage
+          sbom-path: dist/Tai-${{ env.VERSION }}-sbom.cdx.json
 
       - name: Crear release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          $notas = @'
+          cat > "$RUNNER_TEMP/notas.md" <<EOF
           Los cambios de esta versión están en CHANGELOG.md.
+
+          ## Qué bajar
+
+          - Windows: \`Tai-Setup.exe\` instala sin permisos de administrador. \`Tai-Portable.zip\` si prefieres no instalar nada.
+          - Linux: \`Tai.AppImage\`. Dale permiso de ejecución y ábrelo.
+
+          Los demás archivos (\`*.nupkg\` y \`releases.*.json\`) los usa Tai para actualizarse solo. No hay que bajarlos.
 
           ## Verificar la descarga
 
-          Calcula el SHA-256 del zip y compáralo con su línea de SHA256SUMS.txt:
+          Compara el SHA-256 del archivo con su línea de \`SHA256SUMS.txt\`:
 
-              (Get-FileHash .\Tai-{0}-win.zip -Algorithm SHA256).Hash.ToLower()
+              sha256sum --ignore-missing -c SHA256SUMS.txt
+              (Get-FileHash .\Tai-Setup.exe -Algorithm SHA256).Hash
 
-          Comprueba que el zip se compiló en este repositorio con GitHub Actions (requiere GitHub CLI):
+          Comprueba que salió de GitHub Actions de este repositorio (requiere GitHub CLI):
 
-              gh attestation verify Tai-{0}-win.zip --repo SX110903/facesdk
+              gh attestation verify Tai-Setup.exe --repo SX110903/facesdk
+              gh attestation verify Tai.AppImage --repo SX110903/facesdk
 
-          El SBOM en formato CycloneDX es Tai-{0}-sbom.cdx.json; su atestación se comprueba así:
+          El SBOM en formato CycloneDX es \`Tai-$VERSION-sbom.cdx.json\`; su atestación se comprueba así:
 
-              gh attestation verify Tai-{0}-win.zip --repo SX110903/facesdk --predicate-type https://cyclonedx.org/bom
-          '@ -f $env:VERSION
-          $rutaNotas = Join-Path $env:RUNNER_TEMP notas.md
-          Set-Content -Path $rutaNotas -Value $notas
+              gh attestation verify Tai-Setup.exe --repo SX110903/facesdk --predicate-type https://cyclonedx.org/bom
+          EOF
 
-          $opciones = @('--title', "Tai $env:VERSION", '--notes-file', $rutaNotas)
-          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+          opciones=(--title "Tai $VERSION" --notes-file "$RUNNER_TEMP/notas.md")
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             # Lanzado a mano, la etiqueta aún no existe y gh la crea sobre el commit compilado.
-            $opciones += '--target', $env:GITHUB_SHA
-          } else {
-            $opciones += '--verify-tag'
-          }
-          if ($env:VERSION.Contains('-')) { $opciones += '--prerelease' }
-          gh release create "v$env:VERSION" (Get-ChildItem dist -File).FullName @opciones
+            opciones+=(--target "$GITHUB_SHA")
+          else
+            opciones+=(--verify-tag)
+          fi
+          case "$VERSION" in *-*) opciones+=(--prerelease) ;; esac
+          gh release create "v$VERSION" dist/* "${opciones[@]}"
