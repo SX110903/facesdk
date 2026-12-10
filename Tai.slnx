@@ -1,9 +1,11 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Tai.Core/Tai.Core.csproj" />
+    <Project Path="src/Tai.Ocr/Tai.Ocr.csproj" />
     <Project Path="src/Tai/Tai.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Tai.Core.Tests/Tai.Core.Tests.csproj" />
+    <Project Path="tests/Tai.Ocr.Tests/Tai.Ocr.Tests.csproj" />
   </Folder>
 </Solution>

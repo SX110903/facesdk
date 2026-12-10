@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Tai.Ocr.Tests</RootNamespace>
+    <!-- Los nombres de los tests llevan guiones bajos para que se lean como frases. -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <!-- En Linux, Skia no viene con el paquete principal. En la app lo trae Avalonia. -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Tai.Core\Tai.Core.csproj" />
+    <ProjectReference Include="..\..\src\Tai.Ocr\Tai.Ocr.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\docs\img\ficha-ejemplo.png" Link="ficha-ejemplo.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Recursos\*.otf" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>
