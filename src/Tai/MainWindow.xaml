@@ -1,0 +1,374 @@
+<Window x:Class="Tai.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:p="clr-namespace:Tai.ViewModels"
+        Title="Tai"
+        Icon="Recursos/tai.ico"
+        Width="1140" Height="780" MinWidth="980" MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Fondo}"
+        Foreground="{StaticResource Texto}"
+        FontFamily="{StaticResource Fuente}"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        AllowDrop="True"
+        PreviewKeyDown="OnPreviewKeyDown"
+        PreviewDragOver="OnPreviewDragOver"
+        PreviewDragLeave="OnPreviewDragLeave"
+        PreviewDrop="OnPreviewDrop">
+
+  <Window.InputBindings>
+    <KeyBinding Modifiers="Control" Key="D1" Command="{Binding CopyLineCommand}" CommandParameter="1" />
+    <KeyBinding Modifiers="Control" Key="D2" Command="{Binding CopyLineCommand}" CommandParameter="2" />
+    <KeyBinding Modifiers="Control" Key="D3" Command="{Binding CopyLineCommand}" CommandParameter="3" />
+    <KeyBinding Modifiers="Control" Key="D4" Command="{Binding CopyLineCommand}" CommandParameter="4" />
+    <KeyBinding Modifiers="Control" Key="NumPad1" Command="{Binding CopyLineCommand}" CommandParameter="1" />
+    <KeyBinding Modifiers="Control" Key="NumPad2" Command="{Binding CopyLineCommand}" CommandParameter="2" />
+    <KeyBinding Modifiers="Control" Key="NumPad3" Command="{Binding CopyLineCommand}" CommandParameter="3" />
+    <KeyBinding Modifiers="Control" Key="NumPad4" Command="{Binding CopyLineCommand}" CommandParameter="4" />
+  </Window.InputBindings>
+
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="SiVisible" />
+
+    <DataTemplate x:Key="CampoTexto" DataType="{x:Type p:EditableField}">
+      <StackPanel>
+        <TextBlock Text="{Binding Label}" Style="{StaticResource Etiqueta}" />
+        <TextBox x:Name="Caja" Style="{StaticResource Campo}" ToolTip="{Binding Note}"
+                 Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+      </StackPanel>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding NeedsReview}" Value="True">
+          <Setter TargetName="Caja" Property="BorderBrush" Value="{StaticResource Ambar}" />
+          <Setter TargetName="Caja" Property="Background" Value="{StaticResource AmbarFondo}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="Mensaje" DataType="{x:Type p:RoleLineViewModel}">
+      <Border Style="{StaticResource Tarjeta}" Padding="14,12" Margin="0,0,0,10">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+
+          <Border x:Name="Etiqueta" Grid.Column="0" VerticalAlignment="Top" Margin="0,1,14,0"
+                  Background="{StaticResource AmbarFondo}" CornerRadius="6" Padding="8,3">
+            <TextBlock x:Name="Comando" Text="{Binding Command}" FontWeight="SemiBold" FontSize="13"
+                       Foreground="{StaticResource Ambar}" />
+          </Border>
+
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="13.5" LineHeight="20"
+                       Foreground="{StaticResource Texto}" />
+            <TextBlock Text="{Binding MissingHint}" Margin="0,6,0,0" FontSize="12"
+                       Foreground="{StaticResource Rojo}">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsReady}" Value="True">
+                      <Setter Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+          </StackPanel>
+
+          <StackPanel Grid.Column="2" Margin="16,0,0,0" VerticalAlignment="Center">
+            <Button x:Name="Copiar" Style="{StaticResource BotonCopiar}" Command="{Binding CopyCommand}"
+                    ToolTip="{Binding Shortcut}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="IconoCopiar" Text="&#xE8C8;" Style="{StaticResource Icono}" Margin="0,0,8,0" />
+                <TextBlock x:Name="TextoCopiar" Text="{Binding Number, StringFormat='Copiar {0}'}" />
+              </StackPanel>
+            </Button>
+            <TextBlock HorizontalAlignment="Center" Margin="0,6,0,0" FontSize="11"
+                       Foreground="{StaticResource TextoTenue}"
+                       Text="{Binding Length, StringFormat='{}{0} caracteres'}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Command}" Value="/do">
+          <Setter TargetName="Etiqueta" Property="Background" Value="{StaticResource AzulFondo}" />
+          <Setter TargetName="Comando" Property="Foreground" Value="{StaticResource Azul}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding JustCopied}" Value="True">
+          <Setter TargetName="Copiar" Property="Background" Value="{StaticResource VerdeFondo}" />
+          <Setter TargetName="Copiar" Property="BorderBrush" Value="{StaticResource Verde}" />
+          <Setter TargetName="Copiar" Property="Foreground" Value="{StaticResource Verde}" />
+          <Setter TargetName="IconoCopiar" Property="Text" Value="&#xE73E;" />
+          <Setter TargetName="TextoCopiar" Property="Text" Value="Copiado" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+  </Window.Resources>
+
+  <Grid Margin="28,22,28,24">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <DockPanel Grid.Row="0" LastChildFill="False">
+      <Image DockPanel.Dock="Left" Source="Recursos/tai.png" Width="40" Height="40"
+             RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" />
+      <StackPanel DockPanel.Dock="Left" Margin="14,0,0,0" VerticalAlignment="Center">
+        <TextBlock Text="Tai" Style="{StaticResource Titulo}" />
+        <TextBlock Text="De la ficha del MDC a los cuatro mensajes del reconocimiento facial."
+                   Style="{StaticResource Subtitulo}" />
+      </StackPanel>
+      <ToggleButton x:Name="Plantilla" DockPanel.Dock="Right" Style="{StaticResource BotonPlantilla}"
+                    VerticalAlignment="Center" ToolTip="Nombre del programa y alcance de la búsqueda">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="&#xE713;" Style="{StaticResource Icono}" Margin="0,0,8,0" />
+          <TextBlock Text="Plantilla" />
+        </StackPanel>
+      </ToggleButton>
+    </DockPanel>
+
+    <Border Grid.Row="1" Style="{StaticResource Tarjeta}" Margin="0,16,0,0" Padding="18,14"
+            Visibility="{Binding IsChecked, ElementName=Plantilla, Converter={StaticResource SiVisible}}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="220" />
+          <ColumnDefinition Width="16" />
+          <ColumnDefinition Width="220" />
+          <ColumnDefinition Width="24" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Grid.Column="0">
+          <TextBlock Text="Programa" Style="{StaticResource Etiqueta}" />
+          <TextBox Style="{StaticResource Campo}" Text="{Binding Program, UpdateSourceTrigger=LostFocus}" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="Base de datos a nivel" Style="{StaticResource Etiqueta}" />
+          <TextBox Style="{StaticResource Campo}" Text="{Binding Scope, UpdateSourceTrigger=LostFocus}" />
+        </StackPanel>
+        <TextBlock Grid.Column="4" VerticalAlignment="Bottom" Margin="0,0,0,8" Style="{StaticResource Subtitulo}"
+                   Text="Se guarda en tu equipo. Por defecto: FaceSDK, estatal." />
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="2" Margin="0,20,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="380" />
+        <ColumnDefinition Width="24" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <Grid Grid.Column="0">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+          <Rectangle x:Name="ZonaCaptura" RadiusX="14" RadiusY="14" Fill="{StaticResource Superficie}"
+                     Stroke="{StaticResource Borde}" StrokeThickness="1.5" StrokeDashArray="5 4" />
+          <Image Source="{Binding Preview}" Margin="14" Stretch="Uniform"
+                 RenderOptions.BitmapScalingMode="HighQuality"
+                 Visibility="{Binding HasPreview, Converter={StaticResource SiVisible}}" />
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24">
+            <StackPanel.Style>
+              <Style TargetType="StackPanel">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding HasPreview}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </StackPanel.Style>
+            <TextBlock Text="&#xE91B;" Style="{StaticResource Icono}" FontSize="40" HorizontalAlignment="Center"
+                       Foreground="{StaticResource TextoTenue}" />
+            <TextBlock Text="Pega la captura con Ctrl+V" Margin="0,16,0,4" FontSize="15" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" />
+            <TextBlock Text="o arrástrala aquí desde una carpeta" Style="{StaticResource Subtitulo}"
+                       HorizontalAlignment="Center" />
+          </StackPanel>
+          <ProgressBar Style="{StaticResource Progreso}" VerticalAlignment="Bottom" Margin="14,0,14,8"
+                       Visibility="{Binding IsReading, Converter={StaticResource SiVisible}}" />
+        </Grid>
+
+        <UniformGrid Grid.Row="1" Columns="3" Margin="0,14,0,0">
+          <Button Style="{StaticResource BotonPrincipal}" Margin="0,0,5,0" Click="OnSnipClick"
+                  ToolTip="Abre el recorte de Windows y lee la ficha en cuanto la selecciones">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE8C6;" Style="{StaticResource Icono}" Margin="0,0,8,0" />
+              <TextBlock Text="Recortar" />
+            </StackPanel>
+          </Button>
+          <Button Style="{StaticResource BotonBase}" Margin="5,0" Command="{Binding PasteCommand}"
+                  ToolTip="Ctrl+V">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE77F;" Style="{StaticResource Icono}" Margin="0,0,8,0" />
+              <TextBlock Text="Pegar" />
+            </StackPanel>
+          </Button>
+          <Button Style="{StaticResource BotonBase}" Margin="5,0,0,0" Click="OnOpenClick">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE838;" Style="{StaticResource Icono}" Margin="0,0,8,0" />
+              <TextBlock Text="Abrir…" />
+            </StackPanel>
+          </Button>
+        </UniformGrid>
+
+        <Border Grid.Row="2" Margin="0,14,0,0" CornerRadius="10" Padding="14,11" BorderThickness="1">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock VerticalAlignment="Top" Margin="0,2,10,0">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource Icono}">
+                  <Setter Property="Text" Value="&#xE946;" />
+                  <Setter Property="Foreground" Value="{StaticResource TextoSuave}" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static p:StatusKind.Success}">
+                      <Setter Property="Text" Value="&#xE73E;" />
+                      <Setter Property="Foreground" Value="{StaticResource Verde}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static p:StatusKind.Warning}">
+                      <Setter Property="Text" Value="&#xE7BA;" />
+                      <Setter Property="Foreground" Value="{StaticResource Ambar}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static p:StatusKind.Error}">
+                      <Setter Property="Text" Value="&#xE783;" />
+                      <Setter Property="Foreground" Value="{StaticResource Rojo}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+            <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" FontSize="13" LineHeight="19"
+                       Foreground="{StaticResource Texto}" />
+          </Grid>
+          <Border.Style>
+            <Style TargetType="Border">
+              <Setter Property="Background" Value="{StaticResource Superficie}" />
+              <Setter Property="BorderBrush" Value="{StaticResource Borde}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static p:StatusKind.Success}">
+                  <Setter Property="BorderBrush" Value="{StaticResource Verde}" />
+                  <Setter Property="Background" Value="{StaticResource VerdeFondo}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static p:StatusKind.Warning}">
+                  <Setter Property="BorderBrush" Value="{StaticResource Ambar}" />
+                  <Setter Property="Background" Value="{StaticResource AmbarFondo}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static p:StatusKind.Error}">
+                  <Setter Property="BorderBrush" Value="{StaticResource Rojo}" />
+                  <Setter Property="Background" Value="{StaticResource RojoFondo}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Border.Style>
+        </Border>
+      </Grid>
+
+      <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                    Focusable="False">
+        <StackPanel>
+          <Border Style="{StaticResource Tarjeta}">
+            <StackPanel>
+              <DockPanel>
+                <TextBlock Text="Datos de la ficha" Style="{StaticResource Seccion}" />
+                <TextBlock Text="Corrige lo que haga falta; los mensajes se actualizan solos."
+                           Style="{StaticResource Subtitulo}" FontSize="12" HorizontalAlignment="Right"
+                           VerticalAlignment="Center" />
+              </DockPanel>
+
+              <Grid Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="2*" />
+                  <ColumnDefinition Width="12" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="12" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="12" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="12" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <ContentControl Grid.Row="0" Grid.Column="0" Content="{Binding Name}"
+                                ContentTemplate="{StaticResource CampoTexto}" Focusable="False" />
+                <ContentControl Grid.Row="0" Grid.Column="2" Content="{Binding Code}"
+                                ContentTemplate="{StaticResource CampoTexto}" Focusable="False" />
+                <ContentControl Grid.Row="0" Grid.Column="4" Content="{Binding Age}"
+                                ContentTemplate="{StaticResource CampoTexto}" Focusable="False" />
+
+                <StackPanel Grid.Row="2" Grid.Column="0">
+                  <TextBlock Text="Género" Style="{StaticResource Etiqueta}" />
+                  <Border x:Name="SelectorGenero" CornerRadius="7" BorderThickness="1" ToolTip="{Binding Gender.Note}">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Setter Property="Background" Value="{StaticResource SuperficieAlta}" />
+                        <Setter Property="BorderBrush" Value="{StaticResource Borde}" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Gender.NeedsReview}" Value="True">
+                            <Setter Property="BorderBrush" Value="{StaticResource Ambar}" />
+                            <Setter Property="Background" Value="{StaticResource AmbarFondo}" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                    <UniformGrid Columns="2">
+                      <RadioButton Style="{StaticResource Segmento}" GroupName="Genero" Content="Masculino"
+                                   IsChecked="{Binding IsMale}" />
+                      <RadioButton Style="{StaticResource Segmento}" GroupName="Genero" Content="Femenino"
+                                   IsChecked="{Binding IsFemale}" />
+                    </UniformGrid>
+                  </Border>
+                </StackPanel>
+                <ContentControl Grid.Row="2" Grid.Column="2" Content="{Binding Ethnicity}"
+                                ContentTemplate="{StaticResource CampoTexto}" Focusable="False" />
+                <ContentControl Grid.Row="2" Grid.Column="4" Content="{Binding Residence}"
+                                ContentTemplate="{StaticResource CampoTexto}" Focusable="False" />
+
+                <Grid Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="5">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="24" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <ContentControl Grid.Column="0" Content="{Binding ActiveByC}"
+                                  ContentTemplate="{StaticResource CampoTexto}" Focusable="False" />
+                  <ContentControl Grid.Column="2" Content="{Binding Bolos}"
+                                  ContentTemplate="{StaticResource CampoTexto}" Focusable="False" />
+                  <ContentControl Grid.Column="4" Content="{Binding Arrests}"
+                                  ContentTemplate="{StaticResource CampoTexto}" Focusable="False" />
+                  <CheckBox Grid.Column="6" Style="{StaticResource Casilla}" VerticalAlignment="Bottom" Margin="0,0,0,9"
+                            IsChecked="{Binding PhotoMissing}"
+                            ToolTip="Márcalo si en la ficha sale «Editar ficha» en vez de la foto: el /me no comparará la foto con el fotograma."
+                            Content="La ficha no carga la foto" />
+                </Grid>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <DockPanel Margin="2,22,0,12">
+            <TextBlock Text="Mensajes para el chat" Style="{StaticResource Seccion}" />
+            <TextBlock Text="Cópialos en orden (Ctrl+1 a Ctrl+4) y pégalos en el juego." Style="{StaticResource Subtitulo}"
+                       FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center" />
+          </DockPanel>
+
+          <ItemsControl ItemsSource="{Binding Lines}" ItemTemplate="{StaticResource Mensaje}" Focusable="False" />
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </Grid>
+</Window>
