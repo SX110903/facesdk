@@ -4,6 +4,8 @@ name: Release
 on:
   push:
     tags: ['v*.*.*']
+  # Para publicar desde la web de GitHub sin subir la etiqueta a mano: la crea el propio workflow.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -29,8 +31,13 @@ jobs:
       - name: Comprobar versión
         id: version
         run: |
-          $version = $env:GITHUB_REF_NAME.Substring(1)
           $declarada = (Select-Xml -Path Directory.Build.props -XPath '/Project/PropertyGroup/Version').Node.InnerText
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'Solo se publica desde main.' }
+            $version = $declarada
+          } else {
+            $version = $env:GITHUB_REF_NAME.Substring(1)
+          }
           if ($version -ne $declarada) {
             throw "La etiqueta $env:GITHUB_REF_NAME no coincide con la versión $declarada de Directory.Build.props."
           }
@@ -125,6 +132,12 @@ jobs:
           $rutaNotas = Join-Path $env:RUNNER_TEMP notas.md
           Set-Content -Path $rutaNotas -Value $notas
 
-          $opciones = @('--title', "Tai $env:VERSION", '--notes-file', $rutaNotas, '--verify-tag')
+          $opciones = @('--title', "Tai $env:VERSION", '--notes-file', $rutaNotas)
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            # Lanzado a mano, la etiqueta aún no existe y gh la crea sobre el commit compilado.
+            $opciones += '--target', $env:GITHUB_SHA
+          } else {
+            $opciones += '--verify-tag'
+          }
           if ($env:VERSION.Contains('-')) { $opciones += '--prerelease' }
-          gh release create $env:GITHUB_REF_NAME (Get-ChildItem dist -File).FullName @opciones
+          gh release create "v$env:VERSION" (Get-ChildItem dist -File).FullName @opciones

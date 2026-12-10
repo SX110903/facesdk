@@ -89,7 +89,7 @@ Pasos para sacar una versión:
 
 1. Subir `<Version>` en `Directory.Build.props` y pasar las entradas de "Sin publicar" del `CHANGELOG.md` a la nueva versión, en un PR.
 2. Con el PR fusionado y la CI en verde, hacer la prueba manual de la sección anterior.
-3. Crear la etiqueta `vX.Y.Z` sobre ese commit de `main` y subirla.
+3. Crear la etiqueta `vX.Y.Z` sobre ese commit de `main` y subirla, o lanzar `release.yml` a mano desde Actions sobre `main` (Run workflow), que crea la etiqueta con la versión de `Directory.Build.props`.
 4. `release.yml` compila, empaqueta `Tai-X.Y.Z-win.zip`, genera `SHA256SUMS.txt` y un SBOM en formato CycloneDX, crea las atestaciones de GitHub de procedencia del build y del SBOM, y publica la release.
 5. El mantenedor baja el zip de la release y lo verifica como lo haría un usuario: `Get-FileHash` contra `SHA256SUMS.txt` y `gh attestation verify Tai-X.Y.Z-win.zip --repo SX110903/facesdk`.
 
