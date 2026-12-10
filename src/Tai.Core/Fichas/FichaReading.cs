@@ -1,3 +1,5 @@
+using Tai.Core.Ocr;
+
 namespace Tai.Core.Fichas;
 
 /// <summary>Algo que conviene revisar antes de copiar. Field es null si afecta a toda la ficha.</summary>
@@ -13,14 +15,18 @@ public sealed class FichaReading
     {
     }
 
-    internal FichaReading(Ficha ficha, IEnumerable<ReadingNote> doubts, IReadOnlyList<RetryRow> rowsToRetry)
+    internal FichaReading(Ficha ficha, IEnumerable<ReadingNote> doubts, IReadOnlyList<RetryRow> rowsToRetry, Box? photo = null)
     {
         Ficha = ficha;
         _doubts = doubts.ToList();
         RowsToRetry = rowsToRetry;
+        Photo = photo;
     }
 
     public Ficha Ficha { get; }
+
+    /// <summary>Dónde está, más o menos, la foto de la ficha en la captura. Null si no ha cargado.</summary>
+    public Box? Photo { get; }
 
     public IReadOnlyList<FichaField> MissingFields =>
         FichaFields.All.Where(f => !Ficha.Has(f)).ToList();
@@ -63,7 +69,8 @@ public sealed class FichaReading
             .Concat(fallbackDoubts)
             .Concat(unflagged);
 
-        return new FichaReading(ficha, doubts, RowsToRetry.Where(r => !ficha.Has(r.Field)).ToList());
+        var photo = ficha.PhotoLoaded ? Photo ?? fallback.Photo : null;
+        return new FichaReading(ficha, doubts, RowsToRetry.Where(r => !ficha.Has(r.Field)).ToList(), photo);
     }
 
     /// <summary>Añade números leídos en la segunda pasada, marcados para revisar.</summary>
@@ -78,6 +85,6 @@ public sealed class FichaReading
             doubts.Add(new ReadingNote(number.Key, "Leído en otra pasada; compruébalo."));
         }
 
-        return new FichaReading(ficha, doubts, RowsToRetry.Where(r => !ficha.Has(r.Field)).ToList());
+        return new FichaReading(ficha, doubts, RowsToRetry.Where(r => !ficha.Has(r.Field)).ToList(), Photo);
     }
 }

@@ -57,14 +57,28 @@ public static class FichaReader
 
         var leftColumn = LeftColumn(page, phrases, labels);
         var caption = CaptionOf(leftColumn);
+        var name = NameOf(leftColumn, caption);
 
         ficha = ficha with
         {
             Code = ReadCode(labels, phrases, caption, doubts),
-            Name = ReadName(leftColumn, caption, doubts),
+            Name = ReadName(name, doubts),
         };
 
-        return new FichaReading(ficha, doubts, RowsToRetry(ficha, labels, phrases));
+        var photo = name is not null && ficha.PhotoLoaded ? PhotoAbove(name) : (Box?)null;
+        return new FichaReading(ficha, doubts, RowsToRetry(ficha, labels, phrases), photo);
+    }
+
+    /// <summary>
+    /// Dónde cae la foto: un cuadrado centrado sobre el nombre, separado de él por una altura
+    /// de letra. El lado, 13 veces la altura del nombre, sale de medir capturas reales; es una
+    /// aproximación que la app ajusta luego mirando los píxeles.
+    /// </summary>
+    private static Box PhotoAbove(Phrase name)
+    {
+        var h = name.Bounds.Height;
+        var side = h * 13;
+        return new Box(name.Bounds.CenterX - side / 2, name.Bounds.Y - h - side, side, side);
     }
 
     /// <summary>
@@ -256,18 +270,21 @@ public static class FichaReader
     /// El nombre va justo encima del código pequeño. Si el código no se ha leído, se coge el
     /// texto más grande de la columna izquierda, que en la ficha siempre es el nombre.
     /// </summary>
-    private static string ReadName(IReadOnlyList<Phrase> leftColumn, Phrase? caption, List<ReadingNote> doubts)
+    private static Phrase? NameOf(IReadOnlyList<Phrase> leftColumn, Phrase? caption)
     {
         var candidates = leftColumn.Where(p => OcrValues.LooksLikeName(p.Text)).ToList();
 
-        var name = caption is null
+        return caption is null
             ? candidates.OrderByDescending(p => p.Bounds.Height).FirstOrDefault()
             : candidates
                 .Where(p => p.Bounds.CenterY < caption.Bounds.Y)
                 .Where(p => Math.Abs(p.Bounds.CenterX - caption.Bounds.CenterX) < Math.Max(p.Bounds.Width, caption.Bounds.Width))
                 .OrderByDescending(p => p.Bounds.Bottom)
                 .FirstOrDefault();
+    }
 
+    private static string ReadName(Phrase? name, List<ReadingNote> doubts)
+    {
         if (name is null)
         {
             return string.Empty;

@@ -40,6 +40,22 @@ public class FichaReaderTests
     }
 
     [Fact]
+    public void Knows_roughly_where_the_photo_is()
+    {
+        // En la captura medida, la foto va de (88, 130) a (318, 360).
+        var photo = FichaReader.Read(new MdcCapture().ToPage()).Photo;
+
+        Assert.NotNull(photo);
+        Assert.InRange(photo.Value.CenterX, 190, 220);
+        Assert.InRange(photo.Value.Bottom, 345, 370);
+        Assert.InRange(photo.Value.Width, 200, 320);
+    }
+
+    [Fact]
+    public void Has_no_photo_when_the_ficha_does_not_load_it() =>
+        Assert.Null(FichaReader.Read(new MdcCapture { BrokenPhoto = true }.ToPage()).Photo);
+
+    [Fact]
     public void Notices_when_the_photo_does_not_load()
     {
         var capture = new MdcCapture { Name = "Marta Vidal", Gender = "Femenino", BrokenPhoto = true };

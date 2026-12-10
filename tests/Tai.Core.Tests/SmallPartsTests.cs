@@ -83,6 +83,16 @@ public class InkColumnsTests
     public void Finds_the_last_group(string columns, int maxGap, int start, int end) =>
         Assert.Equal((start, end), InkColumns.LastGroup(columns.Select(c => c == '#').ToList(), maxGap));
 
+    [Theory]
+    [InlineData("##....######.#..", 8, 1, 6, 13)]
+    [InlineData("##.##", 3, 1, 0, 4)]
+    public void Grows_around_the_centre(string rows, int center, int maxGap, int start, int end) =>
+        Assert.Equal((start, end), InkColumns.GroupAround(rows.Select(c => c == '#').ToList(), center, maxGap));
+
+    [Fact]
+    public void Nothing_grows_from_an_empty_centre() =>
+        Assert.Null(InkColumns.GroupAround([true, false, true], 1, 3));
+
     [Fact]
     public void An_empty_crop_has_no_group() =>
         Assert.Null(InkColumns.LastGroup([false, false, false], 1));
