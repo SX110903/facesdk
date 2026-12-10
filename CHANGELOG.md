@@ -4,6 +4,15 @@ Aquí se apuntan los cambios de cada versión. El formato sigue [Keep a Changelo
 
 ## [Sin publicar]
 
+### Añadido
+
+- `Tai.Ocr`: el OCR va dentro de la app, con Tesseract 5.5.1 y el modelo de español de tessdata_fast, para Windows y Linux x64. Ya no hace falta instalar ningún idioma de Windows.
+
+### Cambiado
+
+- El código se reconoce también cuando el OCR lee la almohadilla como "F" o "FH".
+- El código queda marcado para revisar cuando solo se ha podido leer bajo la foto.
+
 ## [1.1.0] - 2026-12-10
 
 ### Añadido

@@ -3,8 +3,10 @@
 Tai tiene dos proyectos y uno de tests:
 
 - `src/Tai.Core` (netstandard2.0, sin dependencias). Todo lo que se puede probar sin Windows: el modelo de la página de OCR, la lectura de la ficha y la generación de los mensajes. No sabe nada de imágenes, de WPF ni de WinRT.
+- `src/Tai.Ocr` (net10.0). El OCR de la 2.0: Tesseract incluido, con el modelo de español y la preparación de imagen en SkiaSharp. Ver la decisión 2 bis.
 - `src/Tai` (WPF sobre .NET Framework 4.8, genera `Tai.exe`). La ventana, la carga de imágenes, el adaptador de OCR con `Windows.Media.Ocr`, el portapapeles, los ajustes y el modo `--diagnostico`.
 - `tests/Tai.Core.Tests` (xUnit v3, net10.0 y net48). Solo prueba `Tai.Core`. La ventana no tiene tests automáticos; la CI solo comprueba que abre con `--diagnostico`.
+- `tests/Tai.Ocr.Tests` (xUnit v3, net10.0). Dibuja fichas con SkiaSharp y datos inventados, las pasa por `CaptureReader` con el motor incluido y comprueba los nueve campos; también lee `docs/img/ficha-ejemplo.png`. Con `TAI_CAPTURAS` apuntando a una carpeta de capturas reales, que no están en el repositorio, las comprueba también.
 
 Dentro de `Tai.Core` hay tres carpetas:
 
@@ -92,6 +94,14 @@ A cambio, el núcleo tiene que ser netstandard2.0. Se escribe con C# moderno, pe
 Tesseract habría supuesto llevar sus modelos de idioma (más de 30 MB para español e inglés) y bibliotecas nativas de terceros que habría que mantener al día. `Windows.Media.Ocr` ya está en Windows, funciona sin conexión y para texto de pantalla limpio como el del MDC lee bien.
 
 El coste: el usuario necesita un idioma de Windows con OCR (español o inglés), la calidad depende de Microsoft y no se puede ajustar el motor. Por eso el lector es tolerante a errores, marca lo dudoso y deja corregir. Si algún día hay que cambiar de motor, basta con otra implementación de `ITextRecognizer`.
+
+### 2 bis. En la 2.0, Tesseract dentro de la app
+
+La 2.0 corre también en Linux y no puede pedir al usuario que instale idiomas de Windows, así que el OCR va dentro: `src/Tai.Ocr` implementa `ITextRecognizer` con Tesseract 5.5.1 y el modelo `spa` de tessdata_fast (2,3 MB, incrustado en la DLL y cargado desde memoria), y la preparación de imagen de `OcrImage` está portada a SkiaSharp, que Avalonia ya trae. La imagen compuesta de la segunda pasada y `LastInkGroup` son los mismos. El punto de entrada es `OcrEngine.Load()`, que lanza `OcrUnavailableException` con un mensaje para el usuario si la biblioteca no carga. La instancia devuelta hace cada lectura en el pool de hilos y las pasa de una en una por el motor, así que vale una para toda la app.
+
+Se midieron dos motores con las capturas reales y la de ejemplo. Tesseract a 2x con texto disperso (`--psm 11`) y la compuesta a 3x como bloque (`--psm 6`) lee los nueve campos, incluidos los dígitos sueltos, que es lo que fallaba. PP-OCR sobre ONNX Runtime habría obligado a escribir aquí la detección de líneas y el troceado en palabras, con un runtime de más de 20 MB por sistema y sin ventaja clara en texto de pantalla. Dentro de Tesseract, ningún paquete de NuGet valía tal cual: `Tesseract` solo trae nativos de Windows, y `TesseractOCR` 5.5.x los trae de Linux pero dependen de libarchive, libcurl y las bibliotecas de imagen del sistema, y en Windows del runtime de Visual C++. Por eso `libtesseract.so` y `tesseract.dll` se compilan con `tools/build-tesseract.sh`: zig como compilador cruzado, leptonica estática y sin bibliotecas de imagen (la imagen entra ya decodificada), sin motor antiguo, sin OpenMP y sin ScrollView. En Linux solo piden glibc 2.17; en Windows, la CRT universal que trae el sistema. Pesan unos 3 MB cada una y están en `src/Tai.Ocr/runtimes`; al publicar con un RID va solo la que toca.
+
+Medido aquí en Linux, una ficha tarda entre 0,4 y 0,8 s con las dos pasadas y el proceso no pasa de 160 MB. Lo que peor lleva Tesseract es la Q de 13 píxeles del código, que a veces sale como O; por eso el código queda marcado para revisar cuando la tabla y el pie de la foto no coinciden o solo se ha podido leer bajo la foto.
 
 ### 3. Ninguna dependencia de terceros en tiempo de ejecución
 
