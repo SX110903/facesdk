@@ -6,7 +6,13 @@ namespace Tai.Ocr.Tests;
 
 public class OcrEngineTests(EngineFixture engine) : IClassFixture<EngineFixture>
 {
-    [Fact]
+    // Skia dibuja el texto con DirectWrite en Windows y con FreeType en Linux, y Tesseract no lee
+    // igual los dos trazos. En Windows la lectura se comprueba con la captura de ejemplo, un PNG fijo.
+    private const string DrawnOnWindows = "Las fichas dibujadas solo se leen igual en Linux.";
+
+    public static bool OnWindows => OperatingSystem.IsWindows();
+
+    [Fact(SkipWhen = nameof(OnWindows), Skip = DrawnOnWindows)]
     public async Task Reads_every_field_of_a_drawn_ficha()
     {
         var reading = await engine.ReadAsync(new FichaImage().ToPng());
@@ -26,7 +32,7 @@ public class OcrEngineTests(EngineFixture engine) : IClassFixture<EngineFixture>
         Assert.Equal(expected, reading.Ficha);
     }
 
-    [Theory]
+    [Theory(SkipWhen = nameof(OnWindows), Skip = DrawnOnWindows)]
     [InlineData("0", "0", "0", false)]
     [InlineData("0", "0", "0", true)]
     [InlineData("1", "1", "1", false)]
@@ -43,7 +49,7 @@ public class OcrEngineTests(EngineFixture engine) : IClassFixture<EngineFixture>
         Assert.Equal((Number(byc), Number(bolos), Number(arrests)), (ficha.ActiveByC, ficha.Bolos, ficha.Arrests));
     }
 
-    [Theory]
+    [Theory(SkipWhen = nameof(OnWindows), Skip = DrawnOnWindows)]
     [InlineData(0.85)]
     [InlineData(1.25)]
     [InlineData(1.5)]
@@ -82,7 +88,7 @@ public class OcrEngineTests(EngineFixture engine) : IClassFixture<EngineFixture>
         Assert.Equal(expected, reading.Ficha);
     }
 
-    [Fact]
+    [Fact(SkipWhen = nameof(OnWindows), Skip = DrawnOnWindows)]
     public async Task Notices_when_the_photo_does_not_load()
     {
         var reading = await engine.ReadAsync(new FichaImage { BrokenPhoto = true }.ToPng());
@@ -91,7 +97,7 @@ public class OcrEngineTests(EngineFixture engine) : IClassFixture<EngineFixture>
         Assert.Equal("Iker Soto", reading.Ficha.Name);
     }
 
-    [Fact]
+    [Fact(SkipWhen = nameof(OnWindows), Skip = DrawnOnWindows)]
     public async Task Returns_positions_in_pixels_of_the_original_image()
     {
         var page = await engine.Recognizer.RecognizeAsync(new FichaImage().ToPng(), ImagePreparation.HighContrast, TestContext.Current.CancellationToken);
@@ -103,7 +109,7 @@ public class OcrEngineTests(EngineFixture engine) : IClassFixture<EngineFixture>
         Assert.InRange(label.Bounds.Height, 9, 15);
     }
 
-    [Fact]
+    [Fact(SkipWhen = nameof(OnWindows), Skip = DrawnOnWindows)]
     public async Task Reads_a_lone_digit_glued_to_its_label_in_the_composite()
     {
         // La fila de BOLO de la ficha dibujada: la etiqueta y el hueco del valor con el icono.
