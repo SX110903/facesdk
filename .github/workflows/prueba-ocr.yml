@@ -1,0 +1,24 @@
+name: Prueba OCR
+on:
+  push:
+    branches: [prueba-ocr]
+permissions:
+  contents: read
+jobs:
+  ocr:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+      - run: dotnet build src/Tai/Tai.csproj -c Release
+      - name: Fichas de prueba
+        run: |
+          $imgs = @('docs\img\ficha-ejemplo.png') + (Get-ChildItem experimento\*.png | ForEach-Object { $_.FullName })
+          foreach ($img in $imgs) {
+            $p = Start-Process -FilePath src\Tai\bin\Release\net48\Tai.exe -ArgumentList '--diagnostico', 'informe.txt', $img -Wait -PassThru -NoNewWindow
+            Write-Output "######## $img"
+            Get-Content informe.txt | Select-String -Pattern 'Lectura|Aviso|ERROR'
+          }
