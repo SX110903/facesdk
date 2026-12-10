@@ -10,7 +10,7 @@
 
   <ItemGroup Label="Imágenes">
     <!-- La misma versión que trae Avalonia, para que la app no cargue dos Skia. -->
-    <PackageVersion Include="SkiaSharp" Version="2.88.9" />
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="2.88.9" />
   </ItemGroup>
 
