@@ -17,7 +17,6 @@
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
     <!-- Solo contratos para compilar contra el OCR de Windows; no se copia nada a la salida. -->
     <PackageReference Include="Microsoft.Windows.SDK.Contracts" PrivateAssets="all" />
-    <Reference Include="System.Runtime.WindowsRuntime" />
     <Reference Include="System.Runtime.Serialization" />
   </ItemGroup>
 

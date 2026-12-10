@@ -6,6 +6,10 @@ updates:
       interval: weekly
     commit-message:
       prefix: Dependencias
+    ignore:
+      # La versión de los contratos marca qué Windows hace falta. La 19041 es Windows 10 2004
+      # y cubre todo lo que usa Tai; subirla solo dejaría fuera equipos más antiguos.
+      - dependency-name: Microsoft.Windows.SDK.Contracts
     groups:
       nuget-menores:
         patterns: ['*']
