@@ -1,0 +1,32 @@
+# Cambios
+
+Aquí se apuntan los cambios de cada versión. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen [Semantic Versioning](https://semver.org/lang/es/).
+
+## [Sin publicar]
+
+## [1.0.0] - 2026-12-10
+
+Primera versión.
+
+### Añadido
+
+- Lectura de la Ficha Gubernamental del MDC con el OCR de Windows (`Windows.Media.Ocr`), sin conexión: nombre, código, género, edad, raza, residencia, ByC activos, BOLO y arrestos.
+- Lectura en tres pasadas: la imagen en alto contraste; si faltan números, cada fila recortada junto a su etiqueta; y si aún falta algo, la imagen original. Lo que sale de la segunda o la tercera queda marcado para revisar.
+- Comprobación cruzada del código de la tabla con el que sale bajo la foto, y aviso cuando no coinciden o tienen números que pueden ser letras.
+- Cuatro formas de cargar la captura: Ctrl+V, el botón Recortar (recorte de pantalla de Windows), arrastrar un archivo y el botón Abrir…. PNG, JPG, BMP, GIF y TIFF de hasta 20 MB.
+- Campos editables, con los dudosos resaltados.
+- Los cuatro mensajes del reconocimiento facial (/me, /do, /me, /do), cada uno con su botón Copiar y su contador de caracteres. Atajos Ctrl+1 a Ctrl+4.
+- Variantes para sujeta, para ficha sin foto ("Editar ficha") y singulares para un ByC, un arresto o un año.
+- Huecos como `[código]` cuando falta un dato, con el botón de copiar desactivado hasta rellenarlo.
+- Nombre del programa y alcance configurables, guardados en `%AppData%\Tai\ajustes.json`.
+- Modo `Tai.exe --diagnostico informe.txt [captura.png]` para informes de fallos.
+
+### Seguridad
+
+- Todo lo que acaba en el chat pasa por `ChatText.Clean`: sin saltos de línea, caracteres de control ni de ancho cero, sin `/` inicial y con 60 caracteres como mucho por campo. Una captura preparada no puede partir un pegado en varios comandos.
+- Sin acceso a red, sin telemetría y sin guardar las capturas en disco.
+- `ajustes.json` se lee con un tipo fijo y, ante cualquier error, se usan los valores por defecto.
+- Releases con `SHA256SUMS.txt`, SBOM CycloneDX y atestaciones de GitHub. El ejecutable aún no está firmado.
+
+[Sin publicar]: https://github.com/SX110903/facesdk/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/SX110903/facesdk/releases/tag/v1.0.0
