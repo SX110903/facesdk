@@ -8,7 +8,7 @@ indent_size = 4
 insert_final_newline = true
 trim_trailing_whitespace = true
 
-[*.{csproj,props,targets,slnx,xml,xaml,manifest,config}]
+[*.{csproj,props,targets,slnx,xml,xaml,axaml,manifest,config}]
 indent_size = 2
 
 [*.{json,yml,yaml}]
@@ -63,3 +63,7 @@ dotnet_naming_rule.private_fields_underscore.priority = 3
 
 # Los textos de la interfaz y de los roles están en español a propósito.
 dotnet_diagnostic.CA1303.severity = none
+
+[*.axaml]
+# Las ventanas se crean desde código con sus dependencias; no se cargan por nombre en tiempo de ejecución.
+avalonia_xaml_diagnostic.AVLN3001.severity = none

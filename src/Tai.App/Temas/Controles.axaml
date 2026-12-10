@@ -1,0 +1,346 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://Tai/Temas/Paleta.axaml" />
+        <ResourceInclude Source="avares://Tai/Temas/Iconos.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <!-- Botón: secundario por defecto; «principal» para el protagonista de cada paso, «suave» para lo accesorio. -->
+      <ControlTheme x:Key="{x:Type Button}" TargetType="Button">
+        <Setter Property="Background" Value="{DynamicResource SuperficieAlta}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Borde}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="16,10" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Border Name="PART_Caja"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{TemplateBinding CornerRadius}"
+                    Padding="{TemplateBinding Padding}">
+              <Border.Transitions>
+                <Transitions>
+                  <BrushTransition Property="Background" Duration="0:0:0.12" />
+                  <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
+                </Transitions>
+              </Border.Transitions>
+              <ContentPresenter Name="PART_ContentPresenter"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                RecognizesAccessKey="True" />
+            </Border>
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover">
+          <Setter Property="Background" Value="{DynamicResource SuperficieHover}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource BordeFuerte}" />
+        </Style>
+        <Style Selector="^:pressed /template/ Border#PART_Caja">
+          <Setter Property="Opacity" Value="0.75" />
+        </Style>
+        <Style Selector="^:focus-visible /template/ Border#PART_Caja">
+          <Setter Property="BorderBrush" Value="{DynamicResource Ambar}" />
+          <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="^:disabled">
+          <Setter Property="Opacity" Value="0.45" />
+          <Setter Property="Cursor" Value="Arrow" />
+        </Style>
+
+        <Style Selector="^.principal">
+          <Setter Property="Background" Value="{DynamicResource Ambar}" />
+          <Setter Property="Foreground" Value="{DynamicResource TintaSobreAmbar}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource Ambar}" />
+        </Style>
+        <Style Selector="^.principal:pointerover">
+          <Setter Property="Background" Value="{DynamicResource AmbarOscuro}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource AmbarOscuro}" />
+        </Style>
+
+        <Style Selector="^.suave">
+          <Setter Property="Background" Value="Transparent" />
+          <Setter Property="BorderBrush" Value="Transparent" />
+          <Setter Property="Foreground" Value="{DynamicResource TextoSuave}" />
+          <Setter Property="FontWeight" Value="Medium" />
+          <Setter Property="Padding" Value="12,8" />
+        </Style>
+        <Style Selector="^.suave:pointerover">
+          <Setter Property="Background" Value="{DynamicResource SuperficieHover}" />
+          <Setter Property="BorderBrush" Value="Transparent" />
+          <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+        </Style>
+
+        <Style Selector="^.copiar">
+          <Setter Property="Padding" Value="14,8" />
+        </Style>
+        <Style Selector="^.copiado">
+          <Setter Property="Background" Value="{DynamicResource VerdeFondo}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource Verde}" />
+          <Setter Property="Foreground" Value="{DynamicResource Verde}" />
+        </Style>
+        <Style Selector="^.copiado:pointerover">
+          <Setter Property="Background" Value="{DynamicResource VerdeFondo}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource Verde}" />
+        </Style>
+      </ControlTheme>
+
+      <!-- Campo de texto: «revisar» lo deja en ámbar hasta que el usuario lo toca. -->
+      <ControlTheme x:Key="{x:Type TextBox}" TargetType="TextBox">
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+        <Setter Property="Background" Value="{DynamicResource SuperficieAlta}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Borde}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="Padding" Value="12,9" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Texto}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource AmbarBorde}" />
+        <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Texto}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Hidden" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Hidden" />
+        <Setter Property="ScrollViewer.IsScrollChainingEnabled" Value="True" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Border Name="PART_BorderElement"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{TemplateBinding CornerRadius}"
+                    MinHeight="{TemplateBinding MinHeight}">
+              <Border.Transitions>
+                <Transitions>
+                  <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
+                  <BrushTransition Property="Background" Duration="0:0:0.12" />
+                </Transitions>
+              </Border.Transitions>
+              <ScrollViewer Name="PART_ScrollViewer"
+                            Margin="{TemplateBinding Padding}"
+                            HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
+                            VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}"
+                            IsScrollChainingEnabled="{TemplateBinding (ScrollViewer.IsScrollChainingEnabled)}">
+                <Panel>
+                  <TextBlock Name="PART_Watermark"
+                             Text="{TemplateBinding Watermark}"
+                             Foreground="{DynamicResource TextoTenue}"
+                             FontSize="{TemplateBinding FontSize}"
+                             TextWrapping="{TemplateBinding TextWrapping}"
+                             IsVisible="{TemplateBinding Text, Converter={x:Static StringConverters.IsNullOrEmpty}}"
+                             HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                             VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                  <TextPresenter Name="PART_TextPresenter"
+                                 Text="{TemplateBinding Text, Mode=TwoWay}"
+                                 CaretIndex="{TemplateBinding CaretIndex}"
+                                 SelectionStart="{TemplateBinding SelectionStart}"
+                                 SelectionEnd="{TemplateBinding SelectionEnd}"
+                                 TextAlignment="{TemplateBinding TextAlignment}"
+                                 TextWrapping="{TemplateBinding TextWrapping}"
+                                 LineHeight="{TemplateBinding LineHeight}"
+                                 LetterSpacing="{TemplateBinding LetterSpacing}"
+                                 PasswordChar="{TemplateBinding PasswordChar}"
+                                 RevealPassword="{TemplateBinding RevealPassword}"
+                                 SelectionBrush="{TemplateBinding SelectionBrush}"
+                                 SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
+                                 CaretBrush="{TemplateBinding CaretBrush}"
+                                 HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                 VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                </Panel>
+              </ScrollViewer>
+            </Border>
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover /template/ Border#PART_BorderElement">
+          <Setter Property="BorderBrush" Value="{DynamicResource BordeFuerte}" />
+        </Style>
+        <Style Selector="^:focus /template/ Border#PART_BorderElement">
+          <Setter Property="BorderBrush" Value="{DynamicResource Ambar}" />
+        </Style>
+        <Style Selector="^.revisar">
+          <Setter Property="Background" Value="{DynamicResource AmbarFondo}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource AmbarBorde}" />
+        </Style>
+        <Style Selector="^.revisar:pointerover /template/ Border#PART_BorderElement">
+          <Setter Property="BorderBrush" Value="{DynamicResource Ambar}" />
+        </Style>
+      </ControlTheme>
+
+      <ControlTheme x:Key="{x:Type CheckBox}" TargetType="CheckBox">
+        <Setter Property="Foreground" Value="{DynamicResource TextoSuave}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <StackPanel Orientation="Horizontal" Spacing="10" Background="Transparent">
+              <Border Name="PART_Caja" Width="20" Height="20" CornerRadius="6" BorderThickness="1.5"
+                      BorderBrush="{DynamicResource BordeFuerte}" Background="{DynamicResource SuperficieAlta}"
+                      VerticalAlignment="Center">
+                <Border.Transitions>
+                  <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.12" />
+                  </Transitions>
+                </Border.Transitions>
+                <PathIcon Name="PART_Marca" Data="{StaticResource IconoCheck}" Width="12" Height="12"
+                          Foreground="{DynamicResource TintaSobreAmbar}" IsVisible="False" />
+              </Border>
+              <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                VerticalAlignment="Center" />
+            </StackPanel>
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:checked /template/ Border#PART_Caja">
+          <Setter Property="Background" Value="{DynamicResource Ambar}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource Ambar}" />
+        </Style>
+        <Style Selector="^:checked /template/ PathIcon#PART_Marca">
+          <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:pointerover">
+          <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+        </Style>
+        <Style Selector="^:focus-visible /template/ Border#PART_Caja">
+          <Setter Property="BorderBrush" Value="{DynamicResource Ambar}" />
+        </Style>
+      </ControlTheme>
+
+      <!-- Selector de género: dos opciones unidas en una sola caja. -->
+      <ControlTheme x:Key="Segmento" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{DynamicResource TextoSuave}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Border Name="PART_Caja" Background="Transparent" CornerRadius="7" Margin="3" Padding="{TemplateBinding Padding}">
+              <Border.Transitions>
+                <Transitions>
+                  <BrushTransition Property="Background" Duration="0:0:0.12" />
+                </Transitions>
+              </Border.Transitions>
+              <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover /template/ Border#PART_Caja">
+          <Setter Property="Background" Value="{DynamicResource SuperficieHover}" />
+        </Style>
+        <Style Selector="^:checked /template/ Border#PART_Caja">
+          <Setter Property="Background" Value="{DynamicResource Ambar}" />
+        </Style>
+        <Style Selector="^:checked">
+          <Setter Property="Foreground" Value="{DynamicResource TintaSobreAmbar}" />
+          <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="^:focus-visible /template/ Border#PART_Caja">
+          <Setter Property="Background" Value="{DynamicResource SuperficieHover}" />
+        </Style>
+      </ControlTheme>
+
+      <!-- Para abrir y cerrar la plantilla: marcado, queda con el borde ámbar. -->
+      <ControlTheme x:Key="Conmutador" TargetType="ToggleButton">
+        <Setter Property="Foreground" Value="{DynamicResource TextoSuave}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Border Name="PART_Caja" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}">
+              <Border.Transitions>
+                <Transitions>
+                  <BrushTransition Property="Background" Duration="0:0:0.12" />
+                  <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
+                </Transitions>
+              </Border.Transitions>
+              <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                VerticalAlignment="Center" />
+            </Border>
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover">
+          <Setter Property="Background" Value="{DynamicResource SuperficieHover}" />
+          <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+        </Style>
+        <Style Selector="^:checked">
+          <Setter Property="BorderBrush" Value="{DynamicResource Ambar}" />
+          <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+        </Style>
+        <Style Selector="^:focus-visible">
+          <Setter Property="BorderBrush" Value="{DynamicResource Ambar}" />
+        </Style>
+      </ControlTheme>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <Style Selector="TextBlock.titulo">
+    <Setter Property="FontSize" Value="24" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="-0.3" />
+    <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+  </Style>
+
+  <Style Selector="TextBlock.subtitulo">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Foreground" Value="{DynamicResource TextoSuave}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="LineHeight" Value="20" />
+  </Style>
+
+  <Style Selector="TextBlock.seccion">
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+  </Style>
+
+  <Style Selector="TextBlock.etiqueta">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Foreground" Value="{DynamicResource TextoSuave}" />
+    <Setter Property="Margin" Value="2,0,0,0" />
+  </Style>
+
+  <Style Selector="TextBlock.pista">
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="Foreground" Value="{DynamicResource TextoTenue}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="Border.tarjeta">
+    <Setter Property="Background" Value="{DynamicResource Superficie}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Borde}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="Padding" Value="22" />
+  </Style>
+
+  <Style Selector="ProgressBar.lectura">
+    <Setter Property="Height" Value="4" />
+    <Setter Property="MinHeight" Value="4" />
+    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="Foreground" Value="{DynamicResource Ambar}" />
+    <Setter Property="Background" Value="{DynamicResource Borde}" />
+    <Setter Property="IsIndeterminate" Value="True" />
+  </Style>
+
+  <Style Selector="PathIcon">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+  </Style>
+
+</Styles>

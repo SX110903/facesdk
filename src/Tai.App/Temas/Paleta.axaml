@@ -1,0 +1,74 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!--
+    Fondos cálidos y neutros, como papel, y un solo color de acento: el ámbar de la ficha del
+    MDC. El tema oscuro no es el claro invertido, sino la misma gama de tierras apagada.
+  -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <Color x:Key="SystemAccentColor">#D99A1E</Color>
+
+      <SolidColorBrush x:Key="Fondo" Color="#F4F2EE" />
+      <SolidColorBrush x:Key="Superficie" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SuperficieAlta" Color="#F8F6F2" />
+      <SolidColorBrush x:Key="SuperficieHover" Color="#ECE9E3" />
+      <SolidColorBrush x:Key="Borde" Color="#E3DFD7" />
+      <SolidColorBrush x:Key="BordeFuerte" Color="#CBC5BB" />
+      <SolidColorBrush x:Key="Texto" Color="#27241F" />
+      <SolidColorBrush x:Key="TextoSuave" Color="#6B655C" />
+      <SolidColorBrush x:Key="TextoTenue" Color="#9A938A" />
+
+      <SolidColorBrush x:Key="Ambar" Color="#D99A1E" />
+      <SolidColorBrush x:Key="AmbarOscuro" Color="#C48912" />
+      <SolidColorBrush x:Key="AmbarTexto" Color="#8A5F0A" />
+      <SolidColorBrush x:Key="AmbarFondo" Color="#FBF1D9" />
+      <SolidColorBrush x:Key="AmbarBorde" Color="#E8C86F" />
+      <SolidColorBrush x:Key="TintaSobreAmbar" Color="#241A05" />
+
+      <SolidColorBrush x:Key="Azul" Color="#2D5BB0" />
+      <SolidColorBrush x:Key="AzulFondo" Color="#E8EFFB" />
+      <SolidColorBrush x:Key="Verde" Color="#2F8F5B" />
+      <SolidColorBrush x:Key="VerdeFondo" Color="#E6F4EB" />
+      <SolidColorBrush x:Key="Rojo" Color="#C2443A" />
+      <SolidColorBrush x:Key="RojoFondo" Color="#FBE9E7" />
+
+      <SolidColorBrush x:Key="ToolTipBackground" Color="#27241F" />
+      <SolidColorBrush x:Key="ToolTipForeground" Color="#F4F2EE" />
+      <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#27241F" />
+    </ResourceDictionary>
+
+    <ResourceDictionary x:Key="Dark">
+      <Color x:Key="SystemAccentColor">#F2B632</Color>
+
+      <SolidColorBrush x:Key="Fondo" Color="#1B1A17" />
+      <SolidColorBrush x:Key="Superficie" Color="#242320" />
+      <SolidColorBrush x:Key="SuperficieAlta" Color="#2D2B27" />
+      <SolidColorBrush x:Key="SuperficieHover" Color="#37342E" />
+      <SolidColorBrush x:Key="Borde" Color="#3A3832" />
+      <SolidColorBrush x:Key="BordeFuerte" Color="#4D4A42" />
+      <SolidColorBrush x:Key="Texto" Color="#EDEAE3" />
+      <SolidColorBrush x:Key="TextoSuave" Color="#A8A298" />
+      <SolidColorBrush x:Key="TextoTenue" Color="#7E786E" />
+
+      <SolidColorBrush x:Key="Ambar" Color="#F2B632" />
+      <SolidColorBrush x:Key="AmbarOscuro" Color="#FFC84D" />
+      <SolidColorBrush x:Key="AmbarTexto" Color="#F2B632" />
+      <SolidColorBrush x:Key="AmbarFondo" Color="#3A2F12" />
+      <SolidColorBrush x:Key="AmbarBorde" Color="#6B5520" />
+      <SolidColorBrush x:Key="TintaSobreAmbar" Color="#1F1600" />
+
+      <SolidColorBrush x:Key="Azul" Color="#8FB0F2" />
+      <SolidColorBrush x:Key="AzulFondo" Color="#1F2A40" />
+      <SolidColorBrush x:Key="Verde" Color="#5CC48A" />
+      <SolidColorBrush x:Key="VerdeFondo" Color="#1E3328" />
+      <SolidColorBrush x:Key="Rojo" Color="#F0665C" />
+      <SolidColorBrush x:Key="RojoFondo" Color="#3B1F1C" />
+
+      <SolidColorBrush x:Key="ToolTipBackground" Color="#EDEAE3" />
+      <SolidColorBrush x:Key="ToolTipForeground" Color="#1B1A17" />
+      <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#EDEAE3" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+</ResourceDictionary>
