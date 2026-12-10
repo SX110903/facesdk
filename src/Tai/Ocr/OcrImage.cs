@@ -96,6 +96,44 @@ internal static class OcrImage
         return new PreparedImage(target.ToBitmap(), scale);
     }
 
+    internal static async Task<List<Box>> FitToInkAsync(byte[] data, IReadOnlyList<Box> sources, double maxGap)
+    {
+        var decoded = await DecodeAsync(data, (_, _) => 1.0, CancellationToken.None).ConfigureAwait(false);
+        var px = decoded.Pixels;
+        var result = new List<Box>();
+        foreach (var s in sources)
+        {
+            int x0 = (int)Math.Max(0, s.X), y0 = (int)Math.Max(0, s.Y);
+            int x1 = (int)Math.Min(px.Width - 1, s.Right), y1 = (int)Math.Min(px.Height - 1, s.Bottom);
+            var bg = Luma(px.ColorAt(x0, y0));
+            bool Ink(int x, int y)
+            {
+                var c = px.ColorAt(x, y);
+                int b = c & 0xFF, g = (c >> 8) & 0xFF, r = (c >> 16) & 0xFF;
+                if (r > 120 && g * 2 < r && b * 2 < r) return false;
+                return Math.Abs(Luma(c) - bg) > 80;
+            }
+            bool ColumnHasInk(int x) { for (var y = y0; y <= y1; y++) if (Ink(x, y)) return true; return false; }
+            var end = x1;
+            while (end >= x0 && !ColumnHasInk(end)) end--;
+            if (end < x0) { result.Add(s); continue; }
+            var start = end; var gap = 0;
+            for (var x = end - 1; x >= x0; x--)
+            {
+                if (ColumnHasInk(x)) { start = x; gap = 0; }
+                else if (++gap > maxGap) break;
+            }
+            int top = y1, bottom = y0;
+            for (var y = y0; y <= y1; y++)
+                for (var x = start; x <= end; x++)
+                    if (Ink(x, y)) { top = Math.Min(top, y); bottom = Math.Max(bottom, y); }
+            result.Add(new Box(start - 1, top - 1, end - start + 3, bottom - top + 3));
+        }
+        return result;
+    }
+
+    private static int Luma(int c) => ((c & 0xFF) * 29 + ((c >> 8) & 0xFF) * 150 + ((c >> 16) & 0xFF) * 77) >> 8;
+
     private static async Task<(Pixels Pixels, double Scale, uint OriginalWidth, uint OriginalHeight)> DecodeAsync(
         byte[] data, Func<uint, uint, double> scaleFor, CancellationToken cancellationToken)
     {

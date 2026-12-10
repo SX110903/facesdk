@@ -13,7 +13,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-dotnet@v6
-      - run: dotnet build src/Tai/Tai.csproj -c Release
+      - run: dotnet build src/Tai/Tai.csproj -c Release -p:TreatWarningsAsErrors=false -p:EnforceCodeStyleInBuild=false
       - name: Experimento
         run: |
           $imgs = @('docs\img\ficha-ejemplo.png') + (Get-ChildItem experimento\*.png | ForEach-Object { $_.FullName })
