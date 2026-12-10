@@ -8,7 +8,7 @@ Aquí se apuntan los cambios de cada versión. El formato sigue [Keep a Changelo
 
 ### Añadido
 
-- Instalador para Windows (`Tai-Setup.exe`, sin permisos de administrador) y versión portable, y AppImage para Linux, hechos con Velopack.
+- Instalador para Windows (`Tai-win-Setup.exe`, sin permisos de administrador) y versión portable, y AppImage para Linux, hechos con Velopack.
 - Tai se actualiza solo: al arrancar comprueba en segundo plano si hay una versión nueva en las releases de GitHub, la descarga en silencio y la instala al cerrar, avisándolo antes en la barra de estado. La versión anterior desaparece. Es la única conexión de red de Tai.
 - Las releases llevan los paquetes completos y delta de las actualizaciones, `SHA256SUMS.txt`, el SBOM y las atestaciones de los instaladores y los paquetes.
 - `Tai.Ocr`: el OCR va dentro de la app, con Tesseract 5.5.1 y el modelo de español de tessdata_fast, para Windows y Linux x64. Ya no hace falta instalar ningún idioma de Windows.

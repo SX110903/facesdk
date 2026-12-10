@@ -82,7 +82,7 @@ La ventana no tiene tests automáticos. Antes de cada release se prueba a mano e
 - Una ficha con un campo vacío: hueco visible y botón Copiar desactivado.
 - Copiar con los botones y con Ctrl+1 a Ctrl+4, y pegar en un editor de texto para ver que cada mensaje es una línea.
 - Cambiar el nombre del programa y el alcance, cerrar y volver a abrir. Luego estropear `ajustes.json` a mano y comprobar que vuelven los valores por defecto.
-- Instalar con `Tai-Setup.exe` en un Windows limpio (una máquina virtual sirve) con una cuenta sin permisos de administrador, abrir desde el acceso directo y desinstalar desde Aplicaciones instaladas.
+- Instalar con `Tai-win-Setup.exe` en un Windows limpio (una máquina virtual sirve) con una cuenta sin permisos de administrador, abrir desde el acceso directo y desinstalar desde Aplicaciones instaladas.
 - Una actualización de verdad: con la versión anterior instalada, publicar la nueva y comprobar que Tai avisa, que al cerrar se instala y que la carpeta `current` (o el AppImage) ya es la nueva. Antes de publicar se puede ensayar con dos `vpk pack` en una carpeta y `Updater.ForFolder`.
 
 ## Publicación
@@ -92,8 +92,8 @@ Pasos para sacar una versión:
 1. Subir `<Version>` en `Directory.Build.props` y pasar las entradas de "Sin publicar" del `CHANGELOG.md` a la nueva versión, en un PR.
 2. Con el PR fusionado y la CI en verde, hacer la prueba manual de la sección anterior.
 3. Crear la etiqueta `vX.Y.Z` sobre ese commit de `main` y subirla, o lanzar `release.yml` a mano desde Actions sobre `main` (Run workflow), que crea la etiqueta con la versión de `Directory.Build.props`.
-4. `release.yml` compila y prueba en Linux y Windows, publica autocontenido, baja la release anterior para calcular los deltas, empaqueta con `vpk` (`Tai-Setup.exe` y `Tai-Portable.zip` en Windows, `Tai.AppImage` en Linux, más los `.nupkg` completos y delta y `releases.{canal}.json`), genera el SBOM CycloneDX y `SHA256SUMS.txt`, crea las atestaciones de procedencia de los instaladores y los paquetes y la del SBOM, y lo publica todo en una sola release.
-5. El mantenedor baja el instalador y lo verifica como lo haría un usuario: `sha256sum -c` o `Get-FileHash` contra `SHA256SUMS.txt` y `gh attestation verify Tai-Setup.exe --repo SX110903/facesdk`. Luego, con la versión anterior instalada, comprueba que se actualiza sola.
+4. `release.yml` compila y prueba en Linux y Windows, publica autocontenido, baja la release anterior para calcular los deltas, empaqueta con `vpk` (`Tai-win-Setup.exe` y `Tai-win-Portable.zip` en Windows, `Tai.AppImage` en Linux, más los `.nupkg` completos y delta y `releases.{canal}.json`), genera el SBOM CycloneDX y `SHA256SUMS.txt`, crea las atestaciones de procedencia de los instaladores y los paquetes y la del SBOM, y lo publica todo en una sola release.
+5. El mantenedor baja el instalador y lo verifica como lo haría un usuario: `sha256sum -c` o `Get-FileHash` contra `SHA256SUMS.txt` y `gh attestation verify Tai-win-Setup.exe --repo SX110903/facesdk`. Luego, con la versión anterior instalada, comprueba que se actualiza sola.
 
 Lo que el usuario puede comprobar hoy es que el archivo no ha cambiado desde que se publicó (hash) y que lo construyó el workflow de este repositorio a partir de un commit concreto (atestación). Tai, al actualizarse, comprueba el SHA-256 del paquete contra el feed de la release, que llega por TLS. Lo que no hay todavía es firma Authenticode: Windows no puede atribuir el instalador a nadie y SmartScreen avisa.
 

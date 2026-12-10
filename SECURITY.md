@@ -32,7 +32,7 @@ Dentro:
 - Cualquier forma de que una captura o un campo editado acabe metiendo un comando extra en el chat al pegar.
 - Las actualizaciones: cualquier forma de que Tai instale algo que no haya salido de las releases de este repositorio (suplantar la fuente, cambiar un paquete por el camino, hacerle retroceder a una versión antigua).
 - Cualquier escritura a disco o conexión de red que no esté en la documentación.
-- Los workflows de `.github/` y los artefactos de las releases: `Tai-Setup.exe`, `Tai-Portable.zip`, `Tai.AppImage`, los paquetes `.nupkg`, `releases.*.json`, `SHA256SUMS.txt`, SBOM y atestaciones.
+- Los workflows de `.github/` y los artefactos de las releases: `Tai-win-Setup.exe`, `Tai-win-Portable.zip`, `Tai.AppImage`, los paquetes `.nupkg`, `releases.*.json`, `SHA256SUMS.txt`, SBOM y atestaciones.
 
 Fuera:
 

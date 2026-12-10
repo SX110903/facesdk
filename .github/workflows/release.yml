@@ -124,21 +124,22 @@ jobs:
         run: >
           dotnet vpk pack --packId Tai --packVersion "$VERSION" --packDir publish --mainExe Tai
           --packTitle Tai --packAuthors "SX110903 y colaboradores" --icon docs/img/icono.png
-          --channel linux --outputDir releases --skip-updates -x
+          --channel linux --runtime linux-x64 --outputDir releases --skip-updates -x
 
       - name: Empaquetar (Windows)
         if: runner.os == 'Windows'
         run: >
           dotnet vpk pack --packId Tai --packVersion "$env:VERSION" --packDir publish --mainExe Tai.exe
           --packTitle Tai --packAuthors "SX110903 y colaboradores" --icon docs/img/icono.ico
-          --channel win --outputDir releases --skip-updates -x
+          --channel win --runtime win-x64 --outputDir releases --skip-updates -x
 
       # Solo lo nuevo: la release anterior descargada arriba no se vuelve a subir.
       - name: Separar lo que se publica
         shell: bash
         run: |
           mkdir dist
-          jq -r '.[].RelativeFileName' "releases/assets.${{ matrix.channel }}.json" | while read -r archivo; do
+          # En Windows jq termina las líneas con \r.
+          jq -r '.[].RelativeFileName' "releases/assets.${{ matrix.channel }}.json" | tr -d '\r' | while read -r archivo; do
             cp "releases/$archivo" dist/
           done
           cp "releases/releases.${{ matrix.channel }}.json" dist/
@@ -218,7 +219,7 @@ jobs:
 
           ## Qué bajar
 
-          - Windows: \`Tai-Setup.exe\` instala sin permisos de administrador. \`Tai-Portable.zip\` si prefieres no instalar nada.
+          - Windows: \`Tai-win-Setup.exe\` instala sin permisos de administrador. \`Tai-win-Portable.zip\` si prefieres no instalar nada.
           - Linux: \`Tai.AppImage\`. Dale permiso de ejecución y ábrelo.
 
           Los demás archivos (\`*.nupkg\` y \`releases.*.json\`) los usa Tai para actualizarse solo. No hay que bajarlos.
@@ -228,16 +229,16 @@ jobs:
           Compara el SHA-256 del archivo con su línea de \`SHA256SUMS.txt\`:
 
               sha256sum --ignore-missing -c SHA256SUMS.txt
-              (Get-FileHash .\Tai-Setup.exe -Algorithm SHA256).Hash
+              (Get-FileHash .\Tai-win-Setup.exe -Algorithm SHA256).Hash
 
           Comprueba que salió de GitHub Actions de este repositorio (requiere GitHub CLI):
 
-              gh attestation verify Tai-Setup.exe --repo SX110903/facesdk
+              gh attestation verify Tai-win-Setup.exe --repo SX110903/facesdk
               gh attestation verify Tai.AppImage --repo SX110903/facesdk
 
           El SBOM en formato CycloneDX es \`Tai-$VERSION-sbom.cdx.json\`; su atestación se comprueba así:
 
-              gh attestation verify Tai-Setup.exe --repo SX110903/facesdk --predicate-type https://cyclonedx.org/bom
+              gh attestation verify Tai-win-Setup.exe --repo SX110903/facesdk --predicate-type https://cyclonedx.org/bom
           EOF
 
           opciones=(--title "Tai $VERSION" --notes-file "$RUNNER_TEMP/notas.md")

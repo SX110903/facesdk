@@ -14,12 +14,12 @@ Captura de ejemplo con datos inventados. Es el tipo de imagen que espera Tai y l
 
 ### Windows 10 y 11
 
-1. Entra en [la última release](https://github.com/SX110903/facesdk/releases/latest) y baja `Tai-Setup.exe`.
+1. Entra en [la última release](https://github.com/SX110903/facesdk/releases/latest) y baja `Tai-win-Setup.exe`.
 2. Haz doble clic. No pide permisos de administrador: Tai se instala solo para tu usuario, en `%LocalAppData%\Tai`, y deja un acceso directo en el escritorio y en el menú Inicio. Al terminar se abre solo.
 
 La primera vez, Windows SmartScreen puede decir que «Windows protegió su PC»: el instalador todavía no lleva firma digital y Windows no sabe de quién es (está previsto, ver [SECURITY.md](SECURITY.md)). Pulsa «Más información» y «Ejecutar de todas formas».
 
-Si prefieres no instalar nada, baja `Tai-Portable.zip`, descomprímelo en una carpeta solo para Tai y abre `Tai.exe`. Se actualiza igual que la versión instalada.
+Si prefieres no instalar nada, baja `Tai-win-Portable.zip`, descomprímelo en una carpeta solo para Tai y abre `Tai.exe`. Se actualiza igual que la versión instalada.
 
 Para desinstalar: Configuración > Aplicaciones > Aplicaciones instaladas > Tai > Desinstalar. Se borra todo menos tus ajustes, que están en `%AppData%\Tai` por si quieres borrarlos también.
 

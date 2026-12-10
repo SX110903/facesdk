@@ -120,7 +120,7 @@ La misma página sirve para la ventana del informe y para la imagen: `ReportImag
 
 La 2.0 tenía que instalarse con un doble clic, sin permisos de administrador, actualizarse sola y no dejar versiones viejas por el equipo. Las opciones eran seguir con el zip (nada de eso), MSIX (firma obligatoria, y Microsoft Store o un certificado propio), Squirrel (abandonado) o Velopack, su sucesor: se mantiene (1.2.161, de septiembre de 2026), tiene biblioteca para .NET 8 a 10 y herramienta de línea de comandos (`vpk`), y hace lo que hace falta en los dos sistemas:
 
-- Windows: `Tai-Setup.exe` instala en `%LocalAppData%\Tai` sin pedir permisos, con acceso directo en el escritorio y en el menú Inicio y entrada en Aplicaciones instaladas. La app vive en `current\`; al actualizar se sustituye la carpeta entera y la versión anterior desaparece. `Tai-Portable.zip` es lo mismo sin instalar, y se actualiza igual.
+- Windows: `Tai-win-Setup.exe` instala en `%LocalAppData%\Tai` sin pedir permisos, con acceso directo en el escritorio y en el menú Inicio y entrada en Aplicaciones instaladas. La app vive en `current\`; al actualizar se sustituye la carpeta entera y la versión anterior desaparece. `Tai-win-Portable.zip` es lo mismo sin instalar, y se actualiza igual.
 - Linux: un `Tai.AppImage` que se ejecuta sin instalar. Al actualizar, el actualizador sustituye el propio archivo.
 - Actualizaciones desde GitHub Releases, sin servidor propio: la app lee `releases.{canal}.json` de la última release y baja el paquete delta (solo lo que cambió, comprimido con zstd) o, si no puede, el completo.
 
