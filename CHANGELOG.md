@@ -20,11 +20,12 @@ Primera versión.
 - Huecos como `[código]` cuando falta un dato, con el botón de copiar desactivado hasta rellenarlo.
 - Nombre del programa y alcance configurables, guardados en `%AppData%\Tai\ajustes.json`.
 - Modo `Tai.exe --diagnostico informe.txt [captura.png]` para informes de fallos.
+- Informe TI: el botón Abrir informe abre fiscalia-documento con la plantilla de reconocimiento facial rellenada (nombre, apellido, ID, observaciones) y deja copiada la foto de la ficha. Agente resolutor y solicitante se recuerdan.
 
 ### Seguridad
 
 - Todo lo que acaba en el chat pasa por `ChatText.Clean`: sin saltos de línea, caracteres de control ni de ancho cero, sin `/` inicial y con 60 caracteres como mucho por campo. Una captura preparada no puede partir un pegado en varios comandos.
-- Sin acceso a red, sin telemetría y sin guardar las capturas en disco.
+- Sin acceso a red, sin telemetría y sin guardar las capturas en disco. El informe TI viaja en el fragmento de la dirección, que no llega al servidor.
 - `ajustes.json` se lee con un tipo fijo y, ante cualquier error, se usan los valores por defecto.
 - Releases con `SHA256SUMS.txt`, SBOM CycloneDX y atestaciones de GitHub. El ejecutable aún no está firmado.
 

@@ -39,7 +39,7 @@ public partial class App : Application
     {
         var ocr = new WindowsOcr();
         var problem = ocr.IsAvailable ? null : new OcrUnavailableException().Message;
-        return new MainWindow(new MainViewModel(ocr, SettingsStore.ForCurrentUser(), problem));
+        return new MainWindow(new MainViewModel(ocr, new SettingsSession(SettingsStore.ForCurrentUser()), problem));
     }
 
     // Para el diagnóstico: comprueba que la ventana y su tema cargan sin mostrarla en pantalla.

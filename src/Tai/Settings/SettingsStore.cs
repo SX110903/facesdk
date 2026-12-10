@@ -5,8 +5,14 @@ using Tai.Core.Roles;
 
 namespace Tai.Settings;
 
+/// <summary>Lo que Tai recuerda entre usos: la plantilla del rol y quién firma los informes.</summary>
+internal sealed record UserSettings(RoleTemplate Template, string Agent, string Requester)
+{
+    public static UserSettings Default { get; } = new(RoleTemplate.Default, "", "");
+}
+
 /// <summary>
-/// Guarda la plantilla en %AppData%\Tai\ajustes.json. Si el archivo falta o está roto se usan
+/// Guarda los ajustes en %AppData%\Tai\ajustes.json. Si el archivo falta o está roto se usan
 /// los valores de siempre: un ajuste estropeado nunca debe impedir abrir la app.
 /// </summary>
 internal sealed class SettingsStore(string path)
@@ -16,34 +22,45 @@ internal sealed class SettingsStore(string path)
     public static SettingsStore ForCurrentUser() => new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Tai", "ajustes.json"));
 
-    public RoleTemplate Load()
+    public UserSettings Load()
     {
         try
         {
             var file = new FileInfo(path);
             if (!file.Exists || file.Length > MaxFileBytes)
             {
-                return RoleTemplate.Default;
+                return UserSettings.Default;
             }
 
             using var stream = file.OpenRead();
             var stored = (StoredSettings?)Serializer().ReadObject(stream);
-            return stored is null ? RoleTemplate.Default : new RoleTemplate(stored.Program ?? "", stored.Scope ?? "");
+            return stored is null
+                ? UserSettings.Default
+                : new UserSettings(
+                    new RoleTemplate(stored.Program ?? "", stored.Scope ?? ""),
+                    ChatText.Clean(stored.Agent),
+                    ChatText.Clean(stored.Requester));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or SerializationException)
         {
-            return RoleTemplate.Default;
+            return UserSettings.Default;
         }
     }
 
     /// <summary>Devuelve false si no se pudo escribir; la app sigue funcionando igual.</summary>
-    public bool Save(RoleTemplate template)
+    public bool Save(UserSettings settings)
     {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             using var stream = File.Create(path);
-            Serializer().WriteObject(stream, new StoredSettings { Program = template.Program, Scope = template.Scope });
+            Serializer().WriteObject(stream, new StoredSettings
+            {
+                Program = settings.Template.Program,
+                Scope = settings.Template.Scope,
+                Agent = settings.Agent,
+                Requester = settings.Requester,
+            });
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -62,5 +79,11 @@ internal sealed class SettingsStore(string path)
 
         [DataMember(Name = "ambito")]
         public string? Scope { get; set; }
+
+        [DataMember(Name = "agente")]
+        public string? Agent { get; set; }
+
+        [DataMember(Name = "solicitante")]
+        public string? Requester { get; set; }
     }
 }

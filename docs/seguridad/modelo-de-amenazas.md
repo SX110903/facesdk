@@ -29,6 +29,7 @@ Análisis STRIDE por elemento del diagrama de flujo de datos. Cubre la versión 
 2. Tai hacia el portapapeles y de ahí al chat del juego. Lo que sale tiene que ser una línea por mensaje, sin nada que el usuario no vea.
 3. `ajustes.json` hacia Tai. Está en `%AppData%\Tai` y cualquier programa del usuario puede cambiarlo.
 4. Pipeline de release hacia la descarga del usuario. El zip sale de GitHub Actions y llega al usuario por Releases.
+5. Tai hacia el navegador. El botón Abrir informe abre fiscalia-documento con los datos de la ficha en el fragmento de la dirección y deja la foto de la ficha en el portapapeles.
 
 ## Diagrama de flujo de datos
 
@@ -99,9 +100,12 @@ La R (repudio) solo aplica a la publicación: Tai no tiene cuentas ni acciones q
 | Portapapeles de entrada | I | Tai lee el portapapeles sin que se lo pidan y ve contenido ajeno, como una contraseña copiada. | Solo se lee al pulsar Ctrl+V o después de Recortar, y solo se aceptan formatos de imagen o una ruta de archivo. | Hecho |
 | `ajustes.json` | T | Alguien edita el archivo con cadenas enormes, saltos de línea, un `/` o tipos que no cuadran. | Tipo `DataContract` fijo de dos cadenas. Los valores se limpian y se recortan a 30 caracteres. Ante cualquier error, valores por defecto. | Hecho |
 | `ajustes.json` | E | La lectura del JSON instancia tipos arbitrarios. | Solo el tipo fijo de ajustes, sin tipos polimórficos ni `BinaryFormatter`. | Hecho |
-| `ajustes.json` | I | El archivo guarda datos personales. | Solo guarda el nombre del programa y el alcance. | Hecho |
+| `ajustes.json` | I | El archivo guarda datos personales. | Guarda el nombre del programa, el alcance y el nombre y la placa del agente y del solicitante, todo del personaje. Nada de la ficha leída. | Hecho |
+| Enlace del informe TI | I | Los datos de la ficha llegan a un servidor o se quedan en registros ajenos. | Van en el fragmento (`#tai=`), que el navegador no envía. La web los guarda solo en el `localStorage` del navegador y quita el fragmento de la dirección al leerlo. Queda en el historial del navegador. | Hecho |
+| Enlace del informe TI | T | Un enlace preparado mete en la web campos de otro documento, HTML o textos enormes. | La web solo acepta el documento `ti-facial` y diez campos de texto conocidos, con 1000 caracteres como mucho; React escapa el texto. El enlace de roles solo admite http y https. | Hecho |
+| Portapapeles de salida | I | La foto copiada para el informe pisa lo que el usuario tenía copiado. | Solo al pulsar Abrir informe, y el estado lo dice. | Hecho |
 | Informe de diagnóstico | I | El informe que se adjunta a un issue publica el nombre y el código leídos. | Se escribe solo en la ruta que indica el usuario. El README avisa de revisarlo antes de publicarlo. | Hecho |
-| Tai.exe | I | Tai saca datos del equipo. | No hay código de red ni telemetría. | Hecho |
+| Tai.exe | I | Tai saca datos del equipo. | No hay código de red ni telemetría. Lo único que sale es el enlace del informe, al navegador y cuando lo pide el usuario. | Hecho |
 | Carpeta de Tai | T, E | Una DLL plantada junto a `Tai.exe`, por ejemplo en Descargas, se carga al arrancar. | El README pide descomprimir en una carpeta propia. .NET Framework resuelve `Tai.Core.dll` desde la carpeta de la app. | Hecho |
 | Carpeta de Tai | T | Alguien sustituye `Tai.exe` o `Tai.Core.dll` por otros. | Firma Authenticode para poder detectarlo. | Pendiente |
 | Dependencias del build | T | Un paquete NuGet comprometido entra en el build. | Ninguna dependencia de terceros en tiempo de ejecución. Versiones centralizadas con fijado de transitivas, lock files y `--locked-mode`. SDK fijado en `global.json`. Dependabot, dependency review, `dotnet list package --vulnerable` y CodeQL. | Hecho |

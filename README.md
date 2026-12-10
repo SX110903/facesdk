@@ -62,6 +62,16 @@ Si la ficha es de una mujer, el primer mensaje dice "en el rostro de la sujeta".
 
 El nombre del programa (FaceSDK) y el alcance de la búsqueda (estatal) se pueden cambiar desde la app. Se guardan en `%AppData%\Tai\ajustes.json`.
 
+### Informe TI
+
+Debajo de los mensajes está el Informe Técnico TI de reconocimiento facial de [fiscalia-documento](https://fiscalia-documento.vercel.app/). Tai lo rellena con lo que ya sabe para que escribas lo mínimo:
+
+- Lo pone Tai: nombre, apellido, ID, fecha (en UTC, la pone la web) y unas observaciones con los datos de la ficha. La foto de la ficha se recorta y se copia al abrir el informe: en la web basta con Ctrl+V.
+- Se escribe una vez y se recuerda: agente resolutor y solicitante, como «Nombre [placa]». La primera vez, el campo del agente sale resaltado.
+- Se escribe en cada caso: ticket, coincidencia (%) y, si quieres, el enlace de los roles.
+
+El botón Abrir informe abre la web en el navegador con todo eso puesto. Los datos van en el fragmento de la dirección (lo que hay detrás de `#`), que el navegador no envía al servidor.
+
 ## Requisitos
 
 - Windows 10 (versión 1903 o posterior) o Windows 11.
@@ -95,9 +105,9 @@ El informe incluye el nombre y el código leídos: revísalo antes de publicarlo
 
 ## Privacidad
 
-- Tai no se conecta a internet. No hay telemetría ni cuentas.
+- Tai no se conecta a internet. No hay telemetría ni cuentas. Lo único que hace hacia fuera es abrir el navegador cuando pulsas Abrir informe, con los datos en el fragmento de la dirección.
 - Las capturas se procesan en memoria y no se guardan en disco.
-- El único archivo que escribe es `%AppData%\Tai\ajustes.json`, con el nombre del programa y el alcance.
+- El único archivo que escribe es `%AppData%\Tai\ajustes.json`, con el nombre del programa, el alcance, el agente resolutor y el solicitante.
 
 ## Compilar desde el código
 

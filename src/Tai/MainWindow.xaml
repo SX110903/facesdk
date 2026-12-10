@@ -367,6 +367,81 @@
           </DockPanel>
 
           <ItemsControl ItemsSource="{Binding Lines}" ItemTemplate="{StaticResource Mensaje}" Focusable="False" />
+
+          <DockPanel Margin="2,12,0,12">
+            <TextBlock Text="Informe TI" Style="{StaticResource Seccion}" />
+            <TextBlock Text="Abre fiscalia-documento con la plantilla ya rellena." Style="{StaticResource Subtitulo}"
+                       FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center" />
+          </DockPanel>
+
+          <Border Style="{StaticResource Tarjeta}" DataContext="{Binding Report}" Margin="0,0,0,4">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="12" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="16" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+
+              <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2">
+                <TextBlock Text="Agente resolutor" Style="{StaticResource Etiqueta}" />
+                <TextBox Text="{Binding Agent, UpdateSourceTrigger=LostFocus}" Margin="0,0,12,0"
+                         ToolTip="Tu nombre y placa, como «Nombre [placa]». Se guarda para la próxima vez.">
+                  <TextBox.Style>
+                    <Style TargetType="TextBox" BasedOn="{StaticResource Campo}">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding NeedsAgent}" Value="True">
+                          <Setter Property="BorderBrush" Value="{StaticResource Ambar}" />
+                          <Setter Property="Background" Value="{StaticResource AmbarFondo}" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBox.Style>
+                </TextBox>
+              </StackPanel>
+              <StackPanel Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="3">
+                <TextBlock Text="Solicitante" Style="{StaticResource Etiqueta}" />
+                <TextBox Style="{StaticResource Campo}" Text="{Binding Requester, UpdateSourceTrigger=LostFocus}"
+                         ToolTip="Quién pide el reconocimiento, como «Nombre [placa]». Se guarda para la próxima vez." />
+              </StackPanel>
+
+              <StackPanel Grid.Row="2" Grid.Column="0">
+                <TextBlock Text="Ticket" Style="{StaticResource Etiqueta}" />
+                <TextBox Style="{StaticResource Campo}" Text="{Binding Ticket, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="Por ejemplo: Extraordinario / 0147" />
+              </StackPanel>
+              <StackPanel Grid.Row="2" Grid.Column="2">
+                <TextBlock Text="Coincidencia (%)" Style="{StaticResource Etiqueta}" />
+                <TextBox Style="{StaticResource Campo}" Text="{Binding Match, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="De 0 a 100." />
+              </StackPanel>
+              <StackPanel Grid.Row="2" Grid.Column="4">
+                <TextBlock Text="Enlace de los roles" Style="{StaticResource Etiqueta}" />
+                <TextBox Style="{StaticResource Campo}" Text="{Binding RolesLink, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="Opcional: la captura de los roles subida a Imgur u otra web." />
+              </StackPanel>
+
+              <DockPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="5" LastChildFill="True">
+                <Button DockPanel.Dock="Left" Style="{StaticResource BotonPrincipal}" Command="{Binding OpenCommand}">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE8A7;" Style="{StaticResource Icono}" Margin="0,0,8,0" />
+                    <TextBlock Text="Abrir informe" />
+                  </StackPanel>
+                </Button>
+                <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12"
+                           Style="{StaticResource Subtitulo}"
+                           Text="Nombre, apellido, ID, fecha (UTC) y observaciones van ya puestos. La foto de la ficha se copia para pegarla con Ctrl+V." />
+              </DockPanel>
+            </Grid>
+          </Border>
         </StackPanel>
       </ScrollViewer>
     </Grid>

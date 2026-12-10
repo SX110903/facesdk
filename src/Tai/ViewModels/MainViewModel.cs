@@ -32,8 +32,7 @@ internal sealed class MainViewModel : Observable
     private static readonly TimeSpan SnipTimeout = TimeSpan.FromMinutes(2);
 
     private readonly CaptureReader _reader;
-    private readonly SettingsStore _settings;
-    private RoleTemplate _template;
+    private readonly SettingsSession _settings;
     private CancellationTokenSource? _currentRead;
     private DateTime? _snipDeadline;
     private bool _filling;
@@ -44,11 +43,11 @@ internal sealed class MainViewModel : Observable
     private string _status = "Pega una captura de la Ficha Gubernamental con Ctrl+V, recórtala o arrástrala aquí.";
     private StatusKind _statusKind;
 
-    public MainViewModel(ITextRecognizer recognizer, SettingsStore settings, string? startupProblem = null)
+    public MainViewModel(ITextRecognizer recognizer, SettingsSession settings, string? startupProblem = null)
     {
         _reader = new CaptureReader(recognizer);
         _settings = settings;
-        _template = settings.Load();
+        Report = new ReportViewModel(settings, CurrentFicha, ShowStatus);
 
         foreach (var field in Fields)
         {
@@ -61,7 +60,7 @@ internal sealed class MainViewModel : Observable
             Notify(nameof(IsFemale));
         };
 
-        var lines = new RoleGenerator(_template).Generate(CurrentFicha());
+        var lines = new RoleGenerator(Template).Generate(CurrentFicha());
         Lines = new ObservableCollection<RoleLineViewModel>(
             lines.Select((line, i) => new RoleLineViewModel(i + 1, line, OnCopyFailed)));
 
@@ -118,6 +117,8 @@ internal sealed class MainViewModel : Observable
 
     public ObservableCollection<RoleLineViewModel> Lines { get; }
 
+    public ReportViewModel Report { get; }
+
     public ICommand PasteCommand { get; }
 
     public ICommand CopyLineCommand { get; }
@@ -136,14 +137,14 @@ internal sealed class MainViewModel : Observable
 
     public string Program
     {
-        get => _template.Program;
-        set => ChangeTemplate(new RoleTemplate(value, _template.Scope));
+        get => Template.Program;
+        set => ChangeTemplate(new RoleTemplate(value, Template.Scope));
     }
 
     public string Scope
     {
-        get => _template.Scope;
-        set => ChangeTemplate(new RoleTemplate(_template.Program, value));
+        get => Template.Scope;
+        set => ChangeTemplate(new RoleTemplate(Template.Program, value));
     }
 
     public ImageSource? Preview
@@ -183,6 +184,8 @@ internal sealed class MainViewModel : Observable
         get => _statusKind;
         private set => Set(ref _statusKind, value);
     }
+
+    private RoleTemplate Template => _settings.Current.Template;
 
     private IEnumerable<EditableField> Fields =>
         [Name, Code, Gender, Age, Ethnicity, Residence, ActiveByC, Bolos, Arrests];
@@ -251,6 +254,7 @@ internal sealed class MainViewModel : Observable
             var reading = await Task.Run(() => _reader.ReadAsync(capture.Image, read.Token), read.Token);
             if (_currentRead == read)
             {
+                Report.UseCapture(capture.Image, reading.Photo);
                 Fill(reading, clock.Elapsed);
             }
         }
@@ -350,7 +354,7 @@ internal sealed class MainViewModel : Observable
             return;
         }
 
-        var lines = new RoleGenerator(_template).Generate(CurrentFicha());
+        var lines = new RoleGenerator(Template).Generate(CurrentFicha());
         for (var i = 0; i < lines.Count; i++)
         {
             Lines[i].Update(lines[i]);
@@ -375,17 +379,17 @@ internal sealed class MainViewModel : Observable
 
     private void ChangeTemplate(RoleTemplate template)
     {
-        if (template == _template)
+        if (template == Template)
         {
             return;
         }
 
-        _template = template;
+        var saved = _settings.Update(current => current with { Template = template });
         Notify(nameof(Program));
         Notify(nameof(Scope));
         Regenerate();
 
-        if (!_settings.Save(template))
+        if (!saved)
         {
             ShowStatus("No he podido guardar la plantilla; se usará hasta que cierres Tai.", StatusKind.Warning);
         }

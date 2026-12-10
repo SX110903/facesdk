@@ -11,10 +11,11 @@ Dentro de `Tai.Core` hay tres carpetas:
 - `Ocr/`: `OcrPage`, `OcrWord` y `Box` (lo que devuelve un motor de OCR, reducido a palabras con su rectángulo), `ITextRecognizer`, y las piezas internas `PhraseGrouper` y `TextKey`.
 - `Fichas/`: `Ficha`, `FichaReader`, `FichaReading`, `CaptureReader`, `RowStitcher` y `OcrValues`.
 - `Roles/`: `RoleGenerator`, `RoleTemplate`, `RoleLine` y `ChatText`.
+- `Informes/`: `TiReport`, que convierte la ficha en el enlace al informe TI de fiscalia-documento.
 
 Y dentro de `Tai`:
 
-- `Input/`: de dónde sale la imagen (archivo o portapapeles) y los límites de tamaño.
+- `Input/`: de dónde sale la imagen (archivo o portapapeles), los límites de tamaño y el recorte de la foto de la ficha para el informe.
 - `Ocr/`: `WindowsOcr`, que implementa `ITextRecognizer`, y `OcrImage`, que prepara la imagen.
 - `ViewModels/`: el estado de la ventana. `MainWindow.xaml` solo enlaza con esto.
 - `Settings/`: la plantilla guardada en `ajustes.json`.
@@ -62,7 +63,9 @@ Una ventaja de esto es que el lector no depende del motor: cualquier `ITextRecog
 
 `CaptureReader` lee primero la imagen en alto contraste, que es la que mejor sale casi siempre. Si la lectura está completa, termina ahí.
 
-Lo que más se pierde son los números sueltos de ByC, BOLO y arrestos: un dígito solo, lejos de su etiqueta, que el OCR descarta como ruido. Para eso está la segunda pasada. `FichaReader` dice dónde está la etiqueta de cada número que falta y dónde debería estar el valor (el borde derecho se saca de los valores que sí se leyeron). `RowStitcher` recorta los dos trozos de cada fila y los pega uno al lado del otro en una imagen nueva, una fila debajo de otra, ampliada al triple. Con la etiqueta al lado, el OCR ya no ignora el dígito.
+Lo que más se pierde son los números sueltos de ByC, BOLO y arrestos: un dígito solo, lejos de su etiqueta, que el OCR descarta como ruido. Para eso está la segunda pasada. `FichaReader` dice dónde está la etiqueta de cada número que falta y dónde debería estar el valor (el borde derecho se saca de los valores que sí se leyeron). `RowStitcher` recorta los dos trozos de cada fila y los pega uno al lado del otro en una imagen nueva, una fila debajo de otra, ampliada al triple.
+
+Lo probamos en un Windows real: el OCR de Windows descarta un dígito suelto aunque esté en la misma línea que su etiqueta si los separa mucho hueco, y tampoco lo lee recortado aparte. Por eso del trozo del valor solo se copia el último grupo de trazos (las cifras, sin el icono rojo ni el hueco; lo calcula `InkColumns`) y se pega a la etiqueta con el espacio de una palabra normal. Así el OCR lee «ByC Activos 0» como una línea más.
 
 Si aún falta algo, la tercera pasada lee la imagen original y llama a `FichaReading.CompleteWith`. Solo se rellenan los campos que faltaban; lo ya leído no se toca. Si cualquiera de las lecturas vio "Editar ficha", se da la foto por no cargada.
 
@@ -99,3 +102,9 @@ Menos código ajeno que vigilar, una descarga pequeña y nada que actualizar en 
 ### 4. MVVM sin frameworks
 
 La ventana sigue MVVM con lo que ya trae WPF (`INotifyPropertyChanged`, `ICommand` y bindings) y un par de clases base propias de pocas líneas. Un framework como CommunityToolkit.Mvvm ahorraría algo de código repetido, pero sería una dependencia más dentro del zip para una sola ventana, y va en contra de la decisión 3.
+
+### 5. El informe TI se rellena en la web, no en Tai
+
+La plantilla del informe ya existe en fiscalia-documento, con su impresión, su PNG y su JSON. Copiarla dentro de Tai daría dos versiones que acabarían distintas. Tai solo arma el enlace: los campos van en JSON, en base64url, detrás de `#tai=`. La web lo lee al cargar (`lib/tai.ts`), acepta solo los campos de texto conocidos con un largo máximo, empieza un informe nuevo con ellos y quita el fragmento de la dirección.
+
+La foto no cabe en una dirección, así que va por el portapapeles: Tai recorta la foto de la ficha (la posición aproximada la da `FichaReader` y se ajusta mirando los píxeles) y la web la recoge con Ctrl+V.
