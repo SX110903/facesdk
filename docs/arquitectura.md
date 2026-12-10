@@ -5,6 +5,7 @@ Tai tiene dos proyectos y uno de tests:
 - `src/Tai.Core` (netstandard2.0, sin dependencias). Todo lo que se puede probar sin Windows: el modelo de la página de OCR, la lectura de la ficha y la generación de los mensajes. No sabe nada de imágenes, de WPF ni de WinRT.
 - `src/Tai` (WPF sobre .NET Framework 4.8, genera `Tai.exe`). La ventana, la carga de imágenes, el adaptador de OCR con `Windows.Media.Ocr`, el portapapeles, los ajustes y el modo `--diagnostico`.
 - `tests/Tai.Core.Tests` (xUnit v3, net10.0 y net48). Solo prueba `Tai.Core`. La ventana no tiene tests automáticos; la CI solo comprueba que abre con `--diagnostico`.
+- `src/Tai.Updates` (net10.0). La instalación y las actualizaciones con Velopack: `Installer`, que va al principio de `Main`, y `Updater`, que busca, descarga y deja la versión nueva para aplicarla al cerrar. `tests/Tai.Updates.Tests` prueba la política de esperas y reintentos con un Velopack de mentira.
 
 Dentro de `Tai.Core` hay tres carpetas:
 
@@ -108,3 +109,40 @@ La ventana sigue MVVM con lo que ya trae WPF (`INotifyPropertyChanged`, `IComman
 La primera versión abría fiscalia-documento con los datos en el enlace, pero obligaba a pasar por el navegador y a pegar la foto a mano. Ahora la plantilla está en `Informes/ReportPage.xaml`, con los mismos campos, colores y valores de partida que `TiFacialTemplate.tsx` en la web; si uno cambia hay que cambiar el otro. Los textos que salen de la ficha (`TiReport` en el núcleo) son `DerivedText`: siguen a la ficha hasta que el usuario los toca, y una captura nueva los repone.
 
 La misma página sirve para la ventana del informe y para la imagen: `ReportImage` la mide fuera de pantalla y la pinta en un `RenderTargetBitmap` al doble de resolución, con `IsExport` para que no salgan las pistas de los campos vacíos. La foto de la ficha se recorta con la posición aproximada que da `FichaReader`, ajustada mirando los píxeles (`FacePhoto`).
+
+### 6. Velopack para instalar y actualizar
+
+La 2.0 tenía que instalarse con un doble clic, sin permisos de administrador, actualizarse sola y no dejar versiones viejas por el equipo. Las opciones eran seguir con el zip (nada de eso), MSIX (firma obligatoria, y Microsoft Store o un certificado propio), Squirrel (abandonado) o Velopack, su sucesor: se mantiene (1.2.161, de septiembre de 2026), tiene biblioteca para .NET 8 a 10 y herramienta de línea de comandos (`vpk`), y hace lo que hace falta en los dos sistemas:
+
+- Windows: `Tai-Setup.exe` instala en `%LocalAppData%\Tai` sin pedir permisos, con acceso directo en el escritorio y en el menú Inicio y entrada en Aplicaciones instaladas. La app vive en `current\`; al actualizar se sustituye la carpeta entera y la versión anterior desaparece. `Tai-Portable.zip` es lo mismo sin instalar, y se actualiza igual.
+- Linux: un `Tai.AppImage` que se ejecuta sin instalar. Al actualizar, el actualizador sustituye el propio archivo.
+- Actualizaciones desde GitHub Releases, sin servidor propio: la app lee `releases.{canal}.json` de la última release y baja el paquete delta (solo lo que cambió, comprimido con zstd) o, si no puede, el completo.
+
+Lo que no hace: firmar (ver el [plan SSDLC](seguridad/plan-ssdlc.md#publicación)) ni comprobar firmas. Comprueba el SHA-256 de cada paquete contra el feed, y el feed llega por TLS desde GitHub.
+
+Lo probamos con una app Avalonia mínima: dos versiones empaquetadas con `vpk pack` en una carpeta, la 2.0.0 ejecutándose como AppImage y la carpeta como fuente de actualizaciones. A los 164 ms la app avisó «Tai se actualizará a la 2.0.1 al cerrar.»; al cerrar, el actualizador sustituyó el AppImage y la siguiente ejecución ya era la 2.0.1. El delta entre dos versiones con un cambio trivial ocupó 46 KB, frente a los 31 MB del paquete completo.
+
+Cómo encaja en la app: `Installer.Run(args)` es la primera línea de `Main`, porque Velopack relanza el ejecutable con argumentos propios al instalar, actualizar y desinstalar y termina el proceso ahí mismo. `Updater` comprueba una vez por arranque, 15 segundos después de abrir para no competir con la carga del OCR, con 30 segundos de plazo para la comprobación y 10 minutos para la descarga, con un reintento. Si Tai no está instalado (al ejecutarlo desde la carpeta de compilación) no toca la red. Nunca se aplica nada con la app abierta: al cerrar, `ApplyOnExit` deja al actualizador esperando a que el proceso termine. Velopack guarda una copia del paquete instalado para los deltas y un registro: en Windows en `%LocalAppData%\Tai\packages` y `%LocalAppData%\Tai\velopack.log`; en Linux en `/var/tmp/velopack/Tai/packages` y `/tmp/velopack_Tai.log`.
+
+### 7. Publicación autocontenida, compilada de antemano y recortada
+
+La decisión 1 (nada de .NET autocontenido por sus 85 MB) deja de valer con Avalonia, que no existe para .NET Framework. Lo que sigue es la idea: que la descarga, el disco y el arranque pesen lo menos posible. Se midió con una app Avalonia mínima (Avalonia 12.2.1, .NET 10.0.16, linux-x64, autocontenida; el arranque es hasta que la ventana se abre, media de tres ejecuciones bajo Xvfb):
+
+| Publicación | Carpeta | AppImage | Arranque | Memoria |
+| --- | --- | --- | --- | --- |
+| Tal cual | 102 MB, 220 archivos | 49,7 MB | 560 ms | 150 MB |
+| ReadyToRun | 117 MB | 56,3 MB | 335 ms | 143 MB |
+| ReadyToRun y recorte parcial | 61 MB, 80 archivos | 31,6 MB | 315 ms | 125 MB |
+| ReadyToRun en un solo archivo | 137 MB, 1 archivo | — | 240 ms | 156 MB |
+
+Lo que se decidió, en `src/Tai.App/publicacion.props`:
+
+- `PublishReadyToRun`: arranca en la mitad de tiempo. El 15 % más de disco se recupera de sobra con el recorte.
+- `PublishTrimmed` en modo `partial`: solo se recorta lo que se declara recortable (el runtime, Avalonia y `Tai.Updates`); una biblioteca que no lo declare va entera. En la app mínima el modo `full` recortaba exactamente lo mismo, así que no compensa su riesgo con el motor de OCR. Avalonia aguantó el recorte sin avisos ni fallos. `BuiltInComInteropSupport`, que traen las plantillas de Avalonia, no es compatible con el recorte (aviso IL2026, y aquí los avisos son errores) y Avalonia no lo necesita.
+- `InvariantGlobalization`: Tai habla solo español y no formatea nada según la región. Sin ICU arranca algo antes y usa 4 MB menos.
+- Nada de un solo archivo: arranca antes, pero cada actualización sería el archivo entero (los deltas comparan archivo a archivo), Velopack no puede inspeccionar el ejecutable y las bibliotecas nativas se extraen a una carpeta temporal en cada versión.
+- `UseSystemResourceKeys` se descartó: no se midió ningún ahorro y convierte los mensajes de error de .NET en claves ilegibles, que acabarían en la ventana de error y en el informe de diagnóstico.
+- Sin pdb en la publicación (`DebugType` none en Release y fuera los símbolos nativos de SkiaSharp, 100 MB en Windows). Velopack ya los dejaba fuera del paquete, así que al usuario no le cambia nada; a la CI le ahorra subirlos.
+- `TieredCompilation` se queda como viene.
+
+En el equipo del usuario quedan la carpeta de la app (unos 60 MB en la app mínima, más lo que pese el OCR) y la copia comprimida del paquete instalado que Velopack guarda para los deltas (unos 30 MB).

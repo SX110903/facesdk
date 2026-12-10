@@ -5,39 +5,47 @@ Gracias por echar una mano. Antes de ponerte con algo grande, abre un issue y lo
 ## Entorno
 
 - SDK de .NET 10. La versión mínima está en `global.json` (`10.0.100`, con `rollForward: latestFeature`).
-- Windows 10 u 11 para ejecutar la app y pasar los tests de net48.
+- Linux o Windows de 64 bits para ejecutar la app. Los tests de net48 solo corren en Windows.
 - Cualquier editor que entienda .NET 10 y archivos `.slnx`.
 
-En Linux y macOS se puede compilar todo (`EnableWindowsTargeting` está activado) y pasar los tests en net10.0, pero la app no arranca. Para cualquier cambio en `src/Tai` hace falta probarlo en Windows.
+En macOS se compila todo y se pasan los tests de net10.0, pero la app no se publica para ese sistema. Avalonia manda datos de uso al compilar; para no mandarlos, exporta `AVALONIA_TELEMETRY_OPTOUT=1` (la CI lo hace).
 
 ## Comandos
 
 ```sh
-dotnet restore --locked-mode
+dotnet restore Tai.slnx --locked-mode
 dotnet build Tai.slnx -c Release
-dotnet test --project tests/Tai.Core.Tests -c Release
+dotnet test --solution Tai.slnx -c Release
 dotnet format Tai.slnx --verify-no-changes
 ```
 
-En Linux y macOS, `dotnet test --project tests/Tai.Core.Tests -c Release -f net10.0`.
+En Linux y macOS, `dotnet test` lleva `-f net10.0`, porque los tests de net48 necesitan Windows. `dotnet format Tai.slnx` sin `--verify-no-changes` arregla el formato.
 
-`dotnet format Tai.slnx` sin `--verify-no-changes` arregla el formato.
+Para probar el ejecutable con la captura de ejemplo, igual que hace la CI (en Windows, `-r win-x64` y `publish\Tai.exe`):
 
-Para probar el ejecutable con la captura de ejemplo, igual que hace la CI:
-
-```powershell
-dotnet publish src/Tai/Tai.csproj -c Release -o publish
-$p = Start-Process .\publish\Tai.exe -ArgumentList '--diagnostico informe.txt docs\img\ficha-ejemplo.png' -Wait -PassThru
-$p.ExitCode
+```sh
+dotnet publish src/Tai.App/Tai.App.csproj -c Release -r linux-x64 --self-contained -o publish
+xvfb-run -a ./publish/Tai --diagnostico informe.txt docs/img/ficha-ejemplo.png
 ```
 
 Tiene que dar 0. Con 1, mira qué dice `informe.txt`.
+
+Para crear el instalador o el AppImage como hace `release.yml` (en Linux hacen falta `squashfs-tools` y `zstd`):
+
+```sh
+dotnet tool restore
+dotnet vpk pack --packId Tai --packVersion 2.0.0 --packDir publish --mainExe Tai --icon docs/img/icono.png --outputDir releases
+```
+
+En Windows, `--mainExe Tai.exe --icon docs/img/icono.ico`. Dos `vpk pack` seguidos en la misma carpeta dejan además el paquete delta, y `Updater.ForFolder("releases")` sirve para probar una actualización de verdad desde esa carpeta antes de publicar nada.
 
 ## Paquetes
 
 Las versiones están en `Directory.Packages.props` y cada proyecto tiene su `packages.lock.json`. La CI restaura con `--locked-mode`, así que si cambias una versión ejecuta `dotnet restore --force-evaluate` y sube también los lock files.
 
-Tai no lleva dependencias de terceros en tiempo de ejecución y queremos que siga así. Un paquete nuevo que acabe dentro del zip necesita un issue previo explicando por qué no se puede hacer sin él.
+En tiempo de ejecución Tai lleva Avalonia, el motor de OCR y Velopack, y nada más. Un paquete nuevo que acabe dentro del instalador necesita un issue previo explicando por qué no se puede hacer sin él.
+
+Las herramientas de la CI (`vpk` y CycloneDX) están fijadas en `.config/dotnet-tools.json`. `vpk` tiene que llevar la misma versión que el paquete Velopack de `Directory.Packages.props`; `release.yml` lo comprueba.
 
 ## Estilo de código
 

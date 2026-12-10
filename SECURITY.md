@@ -12,7 +12,7 @@ Si no puedes usar el formulario, abre un issue sin ningún detalle pidiendo un c
 
 Ayuda mucho que incluyas:
 
-- La versión de Tai y de Windows. El informe de `Tai.exe --diagnostico informe.txt` las da las dos.
+- La versión de Tai y del sistema. El informe de `Tai --diagnostico informe.txt` las da las dos (cómo lanzarlo está en el README).
 - Qué pasa y qué debería pasar.
 - Los pasos para reproducirlo. Si hace falta una imagen o un `ajustes.json` preparado, adjúntalo al aviso privado.
 - Hasta dónde llega el impacto según tú.
@@ -28,17 +28,18 @@ Ayuda mucho que incluyas:
 
 Dentro:
 
-- `Tai.exe` y `Tai.Core.dll`: lectura de imágenes, portapapeles, `ajustes.json`, modo `--diagnostico`.
+- La app (`Tai`, `Tai.Core`, `Tai.Ocr` y `Tai.Updates`): lectura de imágenes, portapapeles, `ajustes.json`, modo `--diagnostico`.
 - Cualquier forma de que una captura o un campo editado acabe metiendo un comando extra en el chat al pegar.
+- Las actualizaciones: cualquier forma de que Tai instale algo que no haya salido de las releases de este repositorio (suplantar la fuente, cambiar un paquete por el camino, hacerle retroceder a una versión antigua).
 - Cualquier escritura a disco o conexión de red que no esté en la documentación.
-- Los workflows de `.github/` y los artefactos de las releases: zip, `SHA256SUMS.txt`, SBOM y atestaciones.
+- Los workflows de `.github/` y los artefactos de las releases: `Tai-Setup.exe`, `Tai-Portable.zip`, `Tai.AppImage`, los paquetes `.nupkg`, `releases.*.json`, `SHA256SUMS.txt`, SBOM y atestaciones.
 
 Fuera:
 
 - El juego, el servidor de GTAHUB y el propio MDC.
-- Fallos de Windows, como el decodificador de imágenes (WIC) o el motor de OCR. Repórtalos a Microsoft. Si Tai puede protegerse mejor contra ellos, sí nos interesa saberlo.
-- El aviso de SmartScreen: el ejecutable aún no está firmado y ya lo sabemos.
-- Ataques que necesitan permisos de administrador o acceso previo a la cuenta del usuario, como cambiar archivos en la carpeta donde se descomprimió Tai o en `%AppData%\Tai`. Si Tai carga una DLL que no debería al ejecutarse desde una carpeta compartida como Descargas, eso sí entra.
+- Fallos propios de las bibliotecas que Tai incluye (Avalonia, el motor de OCR, Velopack) o del sistema. Repórtalos a sus autores. Si Tai puede protegerse mejor contra ellos, sí nos interesa saberlo.
+- El aviso de SmartScreen: el instalador aún no está firmado y ya lo sabemos.
+- Ataques que necesitan permisos de administrador o acceso previo a la cuenta del usuario, como cambiar archivos en la carpeta donde está instalado Tai o en `%AppData%\Tai`. Si la versión portable carga una DLL que no debería al ejecutarse desde una carpeta compartida como Descargas, eso sí entra.
 - Errores de lectura del OCR sin impacto de seguridad. Esos van como issue normal.
 - Versiones que no son la última.
 

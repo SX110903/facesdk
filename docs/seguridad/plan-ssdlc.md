@@ -2,24 +2,25 @@
 
 Cómo se trata la seguridad en Tai en cada fase, desde los requisitos hasta el mantenimiento. Es un proyecto pequeño con un mantenedor, así que el plan se limita a lo que de verdad se hace o está previsto. Lo que falta está al final, en Pendiente.
 
-Última revisión: 10 de diciembre de 2026, versión 1.1.0.
+Última revisión: 10 de diciembre de 2026, versión 2.0.0 en desarrollo.
 
 ## Requisitos de seguridad
 
 Cada requisito dice cómo se comprueba hoy.
 
-- R1. Tai no abre conexiones de red: ni telemetría, ni comprobación de actualizaciones, ni cuentas. Se comprueba en la revisión de código. `Directory.Build.props` quita además `System.Net.Http` de los usings implícitos, para que usar la red tenga que ser algo explícito.
+- R1. Tai abre una sola conexión de red: la de `Tai.Updates`, que una vez por arranque pregunta a la API de GitHub por la última release de este repositorio y, si hay versión nueva, baja el paquete. Ni telemetría ni cuentas. Se comprueba en la revisión de código; `Directory.Build.props` quita además `System.Net.Http` de los usings implícitos, para que usar la red en cualquier otro sitio tenga que ser algo explícito.
 - R2. Las imágenes se procesan en memoria y nunca se escriben a disco, ni como temporales. Revisión de código.
-- R3. El único archivo que Tai escribe es `%AppData%\Tai\ajustes.json`, con dos cadenas: el nombre del programa y el alcance. El modo `--diagnostico` escribe además el informe en la ruta que le indica el usuario. Revisión de código.
+- R3. Tai escribe `%AppData%\Tai\ajustes.json` (en Linux, `~/.config/Tai/ajustes.json`) y, en modo `--diagnostico`, el informe en la ruta que le indica el usuario. Velopack escribe aparte lo suyo: la copia del paquete instalado para los deltas y su registro, en `%LocalAppData%\Tai` en Windows y en `/var/tmp/velopack/Tai` y `/tmp/velopack_Tai.log` en Linux. Nada más. Revisión de código.
 - R4. Una imagen de más de 20 MB, de más de 40 megapíxeles o más alargada de 20 a 1 se rechaza antes de decodificarla (el tamaño se lee de la cabecera). Solo se aceptan PNG, JPG, BMP, GIF y TIFF, se decodifican con WIC y nunca a más de `OcrEngine.MaxImageDimension` ni de 6000 píxeles por lado. Un archivo que no se puede decodificar da un aviso en la ventana, no un cierre. Prueba manual antes de cada release.
 - R5. Todo texto que acaba en un mensaje pasa por `ChatText.Clean`: sin saltos de línea, caracteres de control ni de formato (los de ancho cero, por ejemplo), sin `/` al principio y con 60 caracteres como mucho por campo. El nombre del programa y el alcance, con 30 como mucho. Tests de `ChatTextTests` y `RoleGeneratorTests.Never_splits_a_message_even_if_a_field_tries_to`.
 - R6. Cada mensaje es una sola línea que empieza por `/me` o `/do`, fijado en el código. Tai no pega ni envía nada al juego: el usuario ve el mensaje y lo pega a mano. Tests de `RoleGeneratorTests`.
 - R7. Un mensaje con un campo vacío lleva un hueco visible (`[código]`) y no se puede copiar. Los campos dudosos se resaltan. Tests de `RoleGeneratorTests` y `FichaReaderTests`; el resaltado, prueba manual.
 - R8. El portapapeles solo se lee cuando el usuario pulsa Ctrl+V o después de pulsar Recortar, y solo se aceptan formatos de imagen o una ruta de archivo. Solo se escribe al copiar un mensaje. Revisión de código y prueba manual.
 - R9. `ajustes.json` se lee con un tipo `DataContract` fijo de dos cadenas. Los valores se limpian y se recortan como en R5, y ante cualquier error (archivo corrupto, tipos que no cuadran, valores vacíos) se usan los valores por defecto. `RoleGeneratorTests.An_empty_template_falls_back_to_FaceSDK` cubre la parte del núcleo.
-- R10. Sin dependencias de terceros en tiempo de ejecución. Las de compilación y tests, con versión centralizada y lock files. Revisión de cada PR que toque `Directory.Packages.props`.
-- R11. Las releases solo salen de `release.yml` a partir de una etiqueta, con hashes, SBOM y atestaciones. Nunca se sube un binario compilado a mano.
+- R10. En tiempo de ejecución Tai lleva Avalonia (la ventana), el motor de OCR y Velopack (instalación y actualizaciones), y nada más; cada paquete nuevo necesita un issue previo. Todo con versión centralizada, fijado de transitivas y lock files. Revisión de cada PR que toque `Directory.Packages.props` o `.config/dotnet-tools.json`.
+- R11. Las releases solo salen de `release.yml`, a partir de una etiqueta o lanzado a mano sobre `main`, con hashes, SBOM y atestaciones. Los instaladores y los paquetes de actualización los crea `vpk` en la propia CI, con la versión fijada en `.config/dotnet-tools.json`, que tiene que coincidir con la de la biblioteca Velopack de la app (lo comprueba el workflow). Nunca se sube un binario compilado a mano.
 - R12. Tai no interactúa con el juego: no lee su memoria, no inyecta nada y no envía pulsaciones de teclado.
+- R13. Una actualización solo se instala si el SHA-256 del paquete coincide con el del feed `releases.{canal}.json` de la release, solo hacia una versión mayor que la instalada y solo cuando el usuario cierra Tai. Lo hace Velopack; `Tai.Updates.Tests` cubre que sin instalar no se toca la red y que un fallo de red o de descarga se queda en silencio.
 
 ## Diseño
 
@@ -44,9 +45,9 @@ Lo que impone el build (`Directory.Build.props` y `.editorconfig`):
 
 Reglas de código propias de Tai, que se comprueban en la revisión:
 
-- Nada de APIs de red: `HttpClient`, `WebClient`, sockets ni `Windows.Web`.
+- Nada de APIs de red fuera de `Tai.Updates`, y allí solo a través de Velopack y contra el repositorio fijado en el código.
 - Los bytes de la imagen no salen de memoria. Nada de archivos temporales.
-- El único proceso o URI que lanza Tai es la URI fija `ms-screenclip:`. Nunca se pasa al lanzador de Windows ni a `Process.Start` algo construido con datos de entrada.
+- Los únicos procesos que lanza Tai son la URI fija `ms-screenclip:` y el actualizador de Velopack al cerrar. Nunca se pasa al lanzador del sistema ni a `Process.Start` algo construido con datos de entrada.
 - Para leer `ajustes.json`, solo el tipo fijo de ajustes. Nada de `BinaryFormatter`, tipos polimórficos ni nombres de tipo dentro del JSON.
 - Ningún valor llega a un mensaje sin pasar por `ChatText.Clean` (en `RoleGenerator`, a través de `Slots`).
 - Cualquier texto nuevo configurable va en `RoleTemplate`, limpio, con longitud máxima y con valor por defecto.
@@ -60,14 +61,14 @@ Todo cambio entra por PR con la CI en verde y lo revisa el mantenedor. Se mira c
 
 ## Verificación
 
-En cada PR y en cada push a `main` (`ci.yml`, en `windows-latest`):
+En cada PR y en cada push a `main` (`ci.yml`, en `ubuntu-latest` y `windows-latest`):
 
 - Restauración con `--locked-mode`: si un paquete no coincide con el lock file, falla.
 - Build en Release con los avisos como errores.
-- Tests en net10.0 y net48.
+- Tests (en Windows, también los de net48).
 - `dotnet format --verify-no-changes`.
 - `dotnet list package --vulnerable --include-transitive`, que busca paquetes con vulnerabilidades conocidas, incluidas las dependencias transitivas.
-- Prueba de humo del ejecutable: `Tai.exe --diagnostico` con `docs/img/ficha-ejemplo.png`, una captura sintética con datos inventados. Tiene que devolver 0. Es lo único que ejecuta el OCR real de Windows en la CI.
+- Publicación autocontenida para `linux-x64` y `win-x64` y prueba de humo del ejecutable: `Tai --diagnostico` con `docs/img/ficha-ejemplo.png`, una captura sintética con datos inventados, bajo Xvfb en Linux. Tiene que devolver 0. Es lo único que ejecuta el OCR real en la CI.
 
 Además:
 
@@ -81,7 +82,8 @@ La ventana no tiene tests automáticos. Antes de cada release se prueba a mano e
 - Una ficha con un campo vacío: hueco visible y botón Copiar desactivado.
 - Copiar con los botones y con Ctrl+1 a Ctrl+4, y pegar en un editor de texto para ver que cada mensaje es una línea.
 - Cambiar el nombre del programa y el alcance, cerrar y volver a abrir. Luego estropear `ajustes.json` a mano y comprobar que vuelven los valores por defecto.
-- Windows sin idiomas de OCR (una máquina virtual sirve): aviso claro.
+- Instalar con `Tai-Setup.exe` en un Windows limpio (una máquina virtual sirve) con una cuenta sin permisos de administrador, abrir desde el acceso directo y desinstalar desde Aplicaciones instaladas.
+- Una actualización de verdad: con la versión anterior instalada, publicar la nueva y comprobar que Tai avisa, que al cerrar se instala y que la carpeta `current` (o el AppImage) ya es la nueva. Antes de publicar se puede ensayar con dos `vpk pack` en una carpeta y `Updater.ForFolder`.
 
 ## Publicación
 
@@ -90,18 +92,18 @@ Pasos para sacar una versión:
 1. Subir `<Version>` en `Directory.Build.props` y pasar las entradas de "Sin publicar" del `CHANGELOG.md` a la nueva versión, en un PR.
 2. Con el PR fusionado y la CI en verde, hacer la prueba manual de la sección anterior.
 3. Crear la etiqueta `vX.Y.Z` sobre ese commit de `main` y subirla, o lanzar `release.yml` a mano desde Actions sobre `main` (Run workflow), que crea la etiqueta con la versión de `Directory.Build.props`.
-4. `release.yml` compila, empaqueta `Tai-X.Y.Z-win.zip`, genera `SHA256SUMS.txt` y un SBOM en formato CycloneDX, crea las atestaciones de GitHub de procedencia del build y del SBOM, y publica la release.
-5. El mantenedor baja el zip de la release y lo verifica como lo haría un usuario: `Get-FileHash` contra `SHA256SUMS.txt` y `gh attestation verify Tai-X.Y.Z-win.zip --repo SX110903/facesdk`.
+4. `release.yml` compila y prueba en Linux y Windows, publica autocontenido, baja la release anterior para calcular los deltas, empaqueta con `vpk` (`Tai-Setup.exe` y `Tai-Portable.zip` en Windows, `Tai.AppImage` en Linux, más los `.nupkg` completos y delta y `releases.{canal}.json`), genera el SBOM CycloneDX y `SHA256SUMS.txt`, crea las atestaciones de procedencia de los instaladores y los paquetes y la del SBOM, y lo publica todo en una sola release.
+5. El mantenedor baja el instalador y lo verifica como lo haría un usuario: `sha256sum -c` o `Get-FileHash` contra `SHA256SUMS.txt` y `gh attestation verify Tai-Setup.exe --repo SX110903/facesdk`. Luego, con la versión anterior instalada, comprueba que se actualiza sola.
 
-Lo que el usuario puede comprobar hoy es que el zip no ha cambiado desde que se publicó (hash) y que lo construyó el workflow de este repositorio a partir de un commit concreto (atestación). Lo que no tiene todavía es firma Authenticode, así que Windows no puede atribuir el ejecutable a nadie y SmartScreen avisa.
+Lo que el usuario puede comprobar hoy es que el archivo no ha cambiado desde que se publicó (hash) y que lo construyó el workflow de este repositorio a partir de un commit concreto (atestación). Tai, al actualizarse, comprueba el SHA-256 del paquete contra el feed de la release, que llega por TLS. Lo que no hay todavía es firma Authenticode: Windows no puede atribuir el instalador a nadie y SmartScreen avisa.
 
 Plan para la firma:
 
-1. Solicitar el programa gratuito para código abierto de SignPath Foundation.
-2. Añadir a `release.yml` la firma de `Tai.exe` y `Tai.Core.dll` antes de empaquetar, de forma que los hashes y las atestaciones se calculen sobre los archivos firmados.
+1. Solicitar el programa gratuito para código abierto de SignPath Foundation, o Azure Trusted Signing.
+2. Firmar desde `vpk pack` (`--signTemplate` o `--azureTrustedSignFile`), que firma `Tai.exe`, las DLL, `Setup.exe` y el actualizador antes de empaquetar, de forma que los hashes y las atestaciones se calculen sobre archivos firmados.
 3. Documentar en el README cómo ver la firma (Propiedades > Firmas digitales, o `Get-AuthenticodeSignature`).
 
-La firma no quita el aviso de SmartScreen desde el primer día: la reputación se gana con descargas. Pero sí deja comprobar quién firmó el ejecutable y añade un control fuera de GitHub.
+La firma no quita el aviso de SmartScreen desde el primer día: la reputación se gana con descargas. Pero sí deja comprobar quién firmó y añade un control fuera de GitHub, que es lo que hoy falta frente a una cuenta de mantenedor comprometida.
 
 ## Respuesta a incidentes
 
@@ -125,14 +127,16 @@ Después de cada incidente se añade la amenaza al modelo si no estaba y se revi
 
 - Dependabot abre PR una vez a la semana para los paquetes NuGet y para las acciones de GitHub. Se revisan a mano: notas de la versión, lock files actualizados y CI en verde. Ninguno de esos paquetes acaba en el zip, pero un paquete de compilación comprometido sí podría alterar el binario.
 - SDK de .NET: .NET 10 es LTS, con soporte hasta noviembre de 2028. `global.json` fija la versión mínima y se sube cuando sale un parche del SDK con correcciones de seguridad (Microsoft los publica el segundo martes de cada mes).
-- .NET Framework 4.8 es un componente de Windows y recibe parches por Windows Update. Su soporte va ligado al de la versión de Windows donde está instalado. En cada versión mayor de Tai se revisa si Microsoft ha anunciado cambios.
-- Windows 10 dejó de tener soporte general el 14 de octubre de 2025. Tai sigue funcionando ahí, pero en un Windows sin parches el decodificador de imágenes y el OCR tampoco se parchean. Está en los riesgos residuales del modelo de amenazas.
+- El runtime de .NET va dentro de la app, así que sus parches llegan con cada versión de Tai: cuando Microsoft publica uno de seguridad, se sube `global.json`, se recompila y se publica, aunque Tai no haya cambiado.
+- Velopack: la biblioteca y `vpk` se actualizan juntas (grupo `velopack` de Dependabot). Antes de fusionar un cambio de versión mayor se ensaya una actualización desde una carpeta local (`Updater.ForFolder`) con la versión anterior instalada, porque el formato de los paquetes lo comparten los dos lados.
+- Windows 10 dejó de tener soporte general el 14 de octubre de 2025. Tai sigue funcionando ahí, pero el sistema no se parchea. Está en los riesgos residuales del modelo de amenazas.
 - Este plan y el modelo de amenazas se revisan con cada versión mayor, cuando cambian los workflows y, como mínimo, una vez al año.
 
 ## Pendiente
 
 - Fijar las acciones de GitHub a un SHA de commit en lugar de a la etiqueta de versión mayor. Dependabot sabe actualizar los SHA, así que no cuesta mantenimiento.
-- Firma Authenticode con SignPath Foundation (ver Publicación).
+- Firma Authenticode del instalador, el ejecutable y el actualizador (ver Publicación).
+- Que las actualizaciones no dependan solo de TLS y de la cuenta de GitHub del mantenedor: firmar el feed o los paquetes y comprobar la firma en `Tai.Updates`. Velopack no lo trae; habría que añadirlo encima.
 - Tests automáticos de la ventana con UI Automation, con la herramienta que haga falta solo como dependencia de test.
 - Fuzzing de `FichaReader`: generar `OcrPage` aleatorias (palabras, posiciones y caracteres raros) y comprobar que nunca lanza excepción, que cada mensaje resultante es una sola línea que empieza por `/me` o `/do` y que ningún campo pasa de 60 caracteres.
 - Probar la carga con imágenes de dimensiones extremas que ocupan poco (bombas de descompresión) y medir la memoria.

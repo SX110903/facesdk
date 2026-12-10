@@ -1,33 +1,39 @@
 # Tai
 
-Tai es una mini app para Windows que lee una captura de la Ficha Gubernamental del MDC de GTAHUB y escribe los cuatro mensajes del reconocimiento facial con FaceSDK (/me, /do, /me, /do), listos para pegar en el chat.
+Tai es una mini app para Windows y Linux que lee una captura de la Ficha Gubernamental del MDC de GTAHUB y escribe los cuatro mensajes del reconocimiento facial con FaceSDK (/me, /do, /me, /do), listos para pegar en el chat.
 
-El texto se lee con el OCR que trae Windows, sin conexión. Tai no hace reconocimiento facial ni analiza rostros: FaceSDK es solo el nombre del programa dentro del rol. No es una herramienta oficial de GTAHUB.
+El texto se lee con un OCR que va dentro de la app, sin conexión y sin instalar nada más. Tai no hace reconocimiento facial ni analiza rostros: FaceSDK es solo el nombre del programa dentro del rol. No es una herramienta oficial de GTAHUB.
 
 ![Ficha Gubernamental de ejemplo con datos inventados](docs/img/ficha-ejemplo.png)
 
 Captura de ejemplo con datos inventados. Es el tipo de imagen que espera Tai y la misma que usa la CI para probar el ejecutable.
 
-## Descarga
+## Instalación
 
-1. Entra en [Releases](https://github.com/SX110903/facesdk/releases) y baja `Tai-1.0.0-win.zip` y `SHA256SUMS.txt` (cambia 1.0.0 por la versión que bajes).
-2. Comprueba el hash en PowerShell. Tiene que coincidir con la línea del zip en `SHA256SUMS.txt` (da igual mayúsculas o minúsculas):
+### Windows 10 y 11
 
-   ```powershell
-   Get-FileHash .\Tai-1.0.0-win.zip -Algorithm SHA256
-   ```
+1. Entra en [la última release](https://github.com/SX110903/facesdk/releases/latest) y baja `Tai-Setup.exe`.
+2. Haz doble clic. No pide permisos de administrador: Tai se instala solo para tu usuario, en `%LocalAppData%\Tai`, y deja un acceso directo en el escritorio y en el menú Inicio. Al terminar se abre solo.
 
-3. Si tienes [GitHub CLI](https://cli.github.com/), puedes comprobar además que el zip salió del workflow de este repositorio:
+La primera vez, Windows SmartScreen puede decir que «Windows protegió su PC»: el instalador todavía no lleva firma digital y Windows no sabe de quién es (está previsto, ver [SECURITY.md](SECURITY.md)). Pulsa «Más información» y «Ejecutar de todas formas».
 
-   ```powershell
-   gh attestation verify Tai-1.0.0-win.zip --repo SX110903/facesdk
-   ```
+Si prefieres no instalar nada, baja `Tai-Portable.zip`, descomprímelo en una carpeta solo para Tai y abre `Tai.exe`. Se actualiza igual que la versión instalada.
 
-4. Descomprime el zip en una carpeta solo para Tai, por ejemplo `%LOCALAPPDATA%\Programs\Tai`, y abre `Tai.exe`. No lo ejecutes desde dentro del zip ni desde Descargas junto a otros archivos: Tai carga `Tai.Core.dll` de su propia carpeta y en esa carpeta no debería haber nada más.
+Para desinstalar: Configuración > Aplicaciones > Aplicaciones instaladas > Tai > Desinstalar. Se borra todo menos tus ajustes, que están en `%AppData%\Tai` por si quieres borrarlos también.
 
-No hay instalador. Para desinstalar, borra la carpeta y, si quieres, `%AppData%\Tai`.
+### Linux
 
-El ejecutable todavía no está firmado, así que Windows SmartScreen puede avisar la primera vez. Si el hash coincide, pulsa "Más información" y luego "Ejecutar de todas formas". La firma está prevista (ver el [plan SSDLC](docs/seguridad/plan-ssdlc.md)).
+1. Baja `Tai.AppImage` de [la última release](https://github.com/SX110903/facesdk/releases/latest).
+2. Dale permiso de ejecución: botón derecho > Propiedades > Permisos > «Permitir ejecutar el archivo como un programa» (o `chmod +x Tai.AppImage` en una terminal).
+3. Doble clic. No se instala nada; para quitar Tai, borra el archivo.
+
+Si tu distribución no tiene FUSE, el AppImage se extrae solo y arranca igual, un poco más despacio.
+
+## Actualizaciones
+
+Tai se actualiza solo. Al abrirlo mira en segundo plano si hay una versión nueva en las [releases](https://github.com/SX110903/facesdk/releases) de este repositorio; si la hay, la baja en silencio (solo lo que cambia, normalmente unos pocos MB) y avisa en la barra de estado: «Tai se actualizará a la 2.1 al cerrar». Al cerrar Tai se instala la nueva y la anterior desaparece. La siguiente vez que lo abras ya estará actualizado.
+
+Si no hay conexión no pasa nada: Tai funciona igual y lo vuelve a mirar la próxima vez. Esta comprobación es la única conexión a internet que hace Tai (ver [Privacidad](#privacidad)).
 
 ## Uso
 
@@ -74,53 +80,40 @@ Copiar informe (Ctrl+5) deja el informe como imagen en el portapapeles, listo pa
 
 ## Requisitos
 
-- Windows 10 (versión 1903 o posterior) o Windows 11.
-- .NET Framework 4.8, que ya viene con esas versiones de Windows. No hay que instalar nada.
-- Un idioma de Windows con OCR, español o inglés. Con español se leen mejor las tildes; de todas formas, Tai reconoce las etiquetas aunque salgan sin ellas.
+- Windows 10 (versión 1607 o posterior) o Windows 11, de 64 bits. No hay que instalar .NET ni ningún idioma: todo va dentro.
+- Linux de 64 bits con escritorio (X11 o Wayland), de una distribución con soporte: Ubuntu 22.04, Debian 12, Fedora 40 o más nuevas, por ejemplo.
 
 ## Si Tai no lee la captura
-
-Si no hay ningún idioma con OCR instalado, Tai avisa. Para añadirlo, ve a Configuración > Hora e idioma > Idioma (Idioma y región en Windows 11) y agrega, por ejemplo, Español (España) o English (United States). También se puede instalar solo el OCR desde PowerShell como administrador:
-
-```powershell
-Get-WindowsCapability -Online | Where-Object Name -Like 'Language.OCR*'
-Add-WindowsCapability -Online -Name "Language.OCR~~~es-ES~0.0.1.0"
-```
-
-La primera línea muestra qué paquetes de OCR hay y cuáles están instalados.
-
-Si lee mal o deja campos vacíos:
 
 - Haz la captura a tamaño real, sin zoom, con la ficha entera dentro.
 - Recorta solo la ventana de la ficha. El fondo del juego alrededor no ayuda.
 - Revisa los campos resaltados y corrige a mano lo que haga falta.
 
-Para abrir un issue, el modo diagnóstico genera un informe con las versiones de Tai, Windows y .NET, los idiomas de OCR disponibles y, si le pasas una captura, lo que ha leído y los cuatro mensajes:
+Para abrir un issue, el modo diagnóstico genera un informe con las versiones de Tai y del sistema y, si le pasas una captura, lo que ha leído y los cuatro mensajes. Desde una terminal abierta en la carpeta de la captura:
 
-```powershell
-Start-Process .\Tai.exe -ArgumentList '--diagnostico informe.txt captura.png' -Wait
-```
+- Windows (Símbolo del sistema): `"%LocalAppData%\Tai\Tai.exe" --diagnostico informe.txt captura.png`
+- Linux: `./Tai.AppImage --diagnostico informe.txt captura.png`
 
 El informe incluye el nombre y el código leídos: revísalo antes de publicarlo.
 
 ## Privacidad
 
-- Tai no se conecta a internet. No hay telemetría ni cuentas. Lo único que hace hacia fuera es abrir el navegador cuando pulsas Abrir informe, con los datos en el fragmento de la dirección.
+- Tai solo se conecta a internet para una cosa: mirar si hay una versión nueva en las releases de este repositorio y bajarla. No manda nada: ni datos, ni telemetría, ni cuentas. Sin conexión funciona igual.
 - Las capturas se procesan en memoria y no se guardan en disco.
-- El único archivo que escribe es `%AppData%\Tai\ajustes.json`, con el nombre del programa, el alcance, el agente resolutor y el solicitante.
+- Tai escribe un solo archivo, `%AppData%\Tai\ajustes.json` (en Linux, `~/.config/Tai/ajustes.json`), con el nombre del programa, el alcance, el agente resolutor y el solicitante. Aparte, el instalador guarda una copia comprimida de la versión instalada para las actualizaciones y un registro de lo que hace: en `%LocalAppData%\Tai` en Windows, y en `/var/tmp/velopack/Tai` y `/tmp/velopack_Tai.log` en Linux.
 
 ## Compilar desde el código
 
-Hace falta el SDK de .NET 10 (la versión exacta está en `global.json`). En Linux y macOS se compila y se pasan los tests, pero la app solo se ejecuta en Windows.
+Hace falta el SDK de .NET 10 (la versión exacta está en `global.json`). Compila y pasa los tests en Linux, Windows y macOS; la app se publica para Linux y Windows de 64 bits.
 
 ```sh
-dotnet restore --locked-mode
+dotnet restore Tai.slnx --locked-mode
 dotnet build Tai.slnx -c Release
-dotnet test --project tests/Tai.Core.Tests -c Release
-dotnet publish src/Tai/Tai.csproj -c Release -o publish
+dotnet test --solution Tai.slnx -c Release -f net10.0
+dotnet publish src/Tai.App/Tai.App.csproj -c Release -r linux-x64 --self-contained -o publish
 ```
 
-En Linux y macOS añade `-f net10.0` a `dotnet test`, porque los tests de net48 necesitan Windows. Más detalles en [CONTRIBUTING.md](CONTRIBUTING.md).
+En Windows quita `-f net10.0` (así corren también los tests de net48) y publica con `-r win-x64`. Para crear el instalador o el AppImage como hace la CI, mira [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Más información
 
