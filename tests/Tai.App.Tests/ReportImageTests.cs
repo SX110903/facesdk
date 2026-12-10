@@ -1,0 +1,44 @@
+using Avalonia.Media;
+using Tai.App.Informes;
+using Tai.App.Tests.Muestras;
+using Tai.Core.Fichas;
+
+namespace Tai.App.Tests;
+
+public class ReportImageTests
+{
+    [Fact]
+    public Task Renders_the_a4_page_at_double_resolution() => Ui.RunAsync(() =>
+    {
+        using var bench = Workbench.WithCapture();
+        bench.Report.UseFicha(new Ficha { Name = "Marta Ibáñez", Code = "#ZT4R", Sex = Sex.Female, Age = 31 });
+
+        using var image = ReportImage.Render(bench.Report);
+
+        Assert.Equal(1588, image.PixelSize.Width);
+        Assert.InRange(image.PixelSize.Height, 2000, 3200);
+        Assert.Equal(192, image.Dpi.X);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Renders_also_an_empty_report() => Ui.RunAsync(() =>
+    {
+        using var bench = Workbench.WithCapture();
+
+        using var image = ReportImage.Render(bench.Report);
+
+        Assert.Equal(1588, image.PixelSize.Width);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task The_signature_font_travels_with_the_app() => Ui.RunAsync(() =>
+    {
+        var typeface = new Typeface(new FontFamily("avares://Tai/Recursos/Fuentes/Caveat.ttf#Caveat"));
+
+        Assert.True(FontManager.Current.TryGetGlyphTypeface(typeface, out var glyphs));
+        Assert.Equal("Caveat", glyphs.FamilyName);
+        return Task.CompletedTask;
+    });
+}

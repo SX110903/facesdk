@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Tai.Capturas</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Tai.App\Tai.App.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- La ficha simulada y el motor de prueba de los tests: las capturas salen de los mismos datos inventados. -->
+    <Compile Include="..\..\tests\Tai.Core.Tests\MdcCapture.cs" Link="Muestras\MdcCapture.cs" />
+    <Compile Include="..\..\tests\Tai.App.Tests\Muestras\SampleRecognizer.cs" Link="Muestras\SampleRecognizer.cs" />
+  </ItemGroup>
+
+</Project>

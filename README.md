@@ -8,6 +8,8 @@ El texto se lee con un OCR que va dentro de la app, sin conexión y sin instalar
 
 Captura de ejemplo con datos inventados. Es el tipo de imagen que espera Tai y la misma que usa la CI para probar el ejecutable.
 
+![Tai con la ficha leída y el primer mensaje copiado](docs/img/tai-ficha.png)
+
 ## Instalación
 
 ### Windows 10 y 11
@@ -109,11 +111,11 @@ Hace falta el SDK de .NET 10 (la versión exacta está en `global.json`). Compil
 ```sh
 dotnet restore Tai.slnx --locked-mode
 dotnet build Tai.slnx -c Release
-dotnet test --solution Tai.slnx -c Release -f net10.0
+dotnet test --solution Tai.slnx -c Release
 dotnet publish src/Tai.App/Tai.App.csproj -c Release -r linux-x64 --self-contained -o publish
 ```
 
-En Windows quita `-f net10.0` (así corren también los tests de net48) y publica con `-r win-x64`. Para crear el instalador o el AppImage como hace la CI, mira [CONTRIBUTING.md](CONTRIBUTING.md).
+En Windows publica con `-r win-x64`. Para crear el instalador o el AppImage como hace la CI, mira [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Más información
 

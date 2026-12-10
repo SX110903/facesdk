@@ -6,10 +6,6 @@ updates:
       interval: weekly
     commit-message:
       prefix: Dependencias
-    ignore:
-      # Solo lo usa la app 1.x (src/Tai). La versión de los contratos marca qué Windows hace falta y
-      # subirla solo dejaría fuera equipos más antiguos. Esta entrada se va con src/Tai.
-      - dependency-name: Microsoft.Windows.SDK.Contracts
     groups:
       # El paquete Velopack de la app y la herramienta vpk de la CI tienen que ir a la misma versión.
       velopack:

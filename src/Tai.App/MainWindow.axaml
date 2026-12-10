@@ -1,0 +1,393 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Tai.App.ViewModels"
+        xmlns:controls="using:Tai.App.Controls"
+        x:Class="Tai.App.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Tai"
+        Icon="/Recursos/tai.ico"
+        Width="1180" Height="820" MinWidth="980" MinHeight="680"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Fondo}"
+        Foreground="{DynamicResource Texto}"
+        FontSize="14">
+
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+D1" Command="{Binding CopyLineCommand}" CommandParameter="1" />
+    <KeyBinding Gesture="Ctrl+D2" Command="{Binding CopyLineCommand}" CommandParameter="2" />
+    <KeyBinding Gesture="Ctrl+D3" Command="{Binding CopyLineCommand}" CommandParameter="3" />
+    <KeyBinding Gesture="Ctrl+D4" Command="{Binding CopyLineCommand}" CommandParameter="4" />
+    <KeyBinding Gesture="Ctrl+NumPad1" Command="{Binding CopyLineCommand}" CommandParameter="1" />
+    <KeyBinding Gesture="Ctrl+NumPad2" Command="{Binding CopyLineCommand}" CommandParameter="2" />
+    <KeyBinding Gesture="Ctrl+NumPad3" Command="{Binding CopyLineCommand}" CommandParameter="3" />
+    <KeyBinding Gesture="Ctrl+NumPad4" Command="{Binding CopyLineCommand}" CommandParameter="4" />
+    <KeyBinding Gesture="Ctrl+D5" Command="{Binding Report.CopyCommand}" />
+    <KeyBinding Gesture="Ctrl+NumPad5" Command="{Binding Report.CopyCommand}" />
+  </Window.KeyBindings>
+
+  <Window.Styles>
+    <!-- La zona de la captura: punteada mientras está vacía, ámbar cuando se arrastra algo encima. -->
+    <Style Selector="Panel#ZonaCaptura Rectangle#MarcoVacio">
+      <Setter Property="Stroke" Value="{DynamicResource BordeFuerte}" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Stroke" Duration="0:0:0.15" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Panel#ZonaCaptura.arrastrando Rectangle#MarcoVacio">
+      <Setter Property="Stroke" Value="{DynamicResource Ambar}" />
+    </Style>
+    <Style Selector="Panel#ZonaCaptura Border#MarcoImagen">
+      <Setter Property="BorderBrush" Value="{DynamicResource Borde}" />
+    </Style>
+    <Style Selector="Panel#ZonaCaptura.arrastrando Border#MarcoImagen">
+      <Setter Property="BorderBrush" Value="{DynamicResource Ambar}" />
+    </Style>
+
+    <!-- El estado: una línea, con el color según vaya bien, regular o mal. -->
+    <Style Selector="Border.estado">
+      <Setter Property="Background" Value="{DynamicResource Superficie}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Borde}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="14,12" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.2" />
+          <BrushTransition Property="BorderBrush" Duration="0:0:0.2" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border.estado PathIcon">
+      <Setter Property="Data" Value="{StaticResource IconoInfo}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextoSuave}" />
+    </Style>
+    <Style Selector="Border.estado.exito">
+      <Setter Property="Background" Value="{DynamicResource VerdeFondo}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Verde}" />
+    </Style>
+    <Style Selector="Border.estado.exito PathIcon">
+      <Setter Property="Data" Value="{StaticResource IconoCheckCirculo}" />
+      <Setter Property="Foreground" Value="{DynamicResource Verde}" />
+    </Style>
+    <Style Selector="Border.estado.aviso">
+      <Setter Property="Background" Value="{DynamicResource AmbarFondo}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AmbarBorde}" />
+    </Style>
+    <Style Selector="Border.estado.aviso PathIcon">
+      <Setter Property="Data" Value="{StaticResource IconoAviso}" />
+      <Setter Property="Foreground" Value="{DynamicResource AmbarTexto}" />
+    </Style>
+    <Style Selector="Border.estado.error">
+      <Setter Property="Background" Value="{DynamicResource RojoFondo}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Rojo}" />
+    </Style>
+    <Style Selector="Border.estado.error PathIcon">
+      <Setter Property="Data" Value="{StaticResource IconoError}" />
+      <Setter Property="Foreground" Value="{DynamicResource Rojo}" />
+    </Style>
+
+    <!-- La etiqueta /me o /do de cada mensaje, como en el chat del juego. -->
+    <Style Selector="Border.comando">
+      <Setter Property="Background" Value="{DynamicResource AmbarFondo}" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="Padding" Value="8,3" />
+    </Style>
+    <Style Selector="Border.comando TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource AmbarTexto}" />
+    </Style>
+    <Style Selector="Border.comando.do">
+      <Setter Property="Background" Value="{DynamicResource AzulFondo}" />
+    </Style>
+    <Style Selector="Border.comando.do TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Azul}" />
+    </Style>
+
+    <Style Selector="Border.mensaje.siguiente">
+      <Setter Property="BorderBrush" Value="{DynamicResource AmbarBorde}" />
+    </Style>
+
+    <Style Selector="Border.selector">
+      <Setter Property="Background" Value="{DynamicResource SuperficieAlta}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Borde}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="MinHeight" Value="40" />
+    </Style>
+    <Style Selector="Border.selector.revisar">
+      <Setter Property="Background" Value="{DynamicResource AmbarFondo}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AmbarBorde}" />
+    </Style>
+
+    <Style Selector="Border.bienvenida">
+      <Setter Property="Background" Value="{DynamicResource AmbarFondo}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AmbarBorde}" />
+    </Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="32,24,32,28">
+
+    <!-- Cabecera -->
+    <DockPanel Grid.Row="0">
+      <Image DockPanel.Dock="Left" Source="/Recursos/tai.png" Width="44" Height="44"
+             RenderOptions.BitmapInterpolationMode="HighQuality" VerticalAlignment="Center" />
+      <StackPanel DockPanel.Dock="Left" Margin="16,0,0,0" VerticalAlignment="Center" Spacing="2">
+        <TextBlock Classes="titulo" Text="Tai" />
+        <TextBlock Classes="subtitulo" Text="Pega la ficha del MDC y copia los cuatro mensajes del reconocimiento facial." />
+      </StackPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <Button Classes="suave" Click="OnReportProblemClick"
+                ToolTip.Tip="Copia un informe de diagnóstico sin datos de la ficha y abre la página para contarlo">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Data="{StaticResource IconoBicho}" />
+            <TextBlock Text="Informar de un problema" />
+          </StackPanel>
+        </Button>
+        <ToggleButton Theme="{StaticResource Conmutador}" IsChecked="{Binding ShowTemplate}"
+                      ToolTip.Tip="Nombre del programa y alcance de la búsqueda">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Data="{StaticResource IconoAjustes}" />
+            <TextBlock Text="Plantilla" />
+          </StackPanel>
+        </ToggleButton>
+      </StackPanel>
+    </DockPanel>
+
+    <!-- Plantilla -->
+    <Border Grid.Row="1" Classes="tarjeta" Margin="0,18,0,0" Padding="22,18" IsVisible="{Binding ShowTemplate}">
+      <Grid ColumnDefinitions="240,16,240,24,*">
+        <StackPanel Grid.Column="0" Spacing="6">
+          <TextBlock Classes="etiqueta" Text="Programa" />
+          <TextBox Text="{Binding Program, UpdateSourceTrigger=LostFocus}" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Spacing="6">
+          <TextBlock Classes="etiqueta" Text="Base de datos a nivel" />
+          <TextBox Text="{Binding Scope, UpdateSourceTrigger=LostFocus}" />
+        </StackPanel>
+        <TextBlock Grid.Column="4" Classes="subtitulo" VerticalAlignment="Bottom" Margin="0,0,0,10"
+                   Text="Se guarda en tu equipo. Por defecto: FaceSDK, estatal." />
+      </Grid>
+    </Border>
+
+    <!-- Bienvenida: solo la primera vez, hasta que se rellena el agente -->
+    <Border Grid.Row="2" Classes="tarjeta bienvenida" Margin="0,18,0,0" IsVisible="{Binding ShowWelcome}">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="12" MaxWidth="560" HorizontalAlignment="Left">
+          <TextBlock Classes="seccion" Text="Hola. ¿Cómo firmas los informes?" />
+          <TextBlock Classes="subtitulo"
+                     Text="Escribe tu nombre y placa tal como van en el Informe TI. Lo guardo en tu equipo y no vuelvo a preguntar. Si no haces informes, puedes dejarlo." />
+          <TextBox Name="Bienvenida" Width="360" HorizontalAlignment="Left" Watermark="Nombre [placa]"
+                   Text="{Binding Report.Agent, UpdateSourceTrigger=LostFocus}" KeyDown="OnWelcomeKeyDown" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="suave" VerticalAlignment="Top" Content="Ahora no"
+                Command="{Binding DismissWelcomeCommand}" />
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="3" ColumnDefinitions="400,28,*" Margin="0,22,0,0">
+
+      <!-- Captura -->
+      <Grid Grid.Column="0" RowDefinitions="Auto,Auto,Auto">
+        <!-- Alto fijo: la ficha es apaisada y una zona que crece con la ventana la dejaría flotando. -->
+        <Panel Name="ZonaCaptura" Grid.Row="0" Height="300">
+          <Rectangle Name="MarcoVacio" RadiusX="16" RadiusY="16" Fill="{DynamicResource Superficie}"
+                     StrokeThickness="1.5" StrokeDashArray="5,4" IsVisible="{Binding !HasPreview}" />
+          <Border Name="MarcoImagen" CornerRadius="16" Background="{DynamicResource Superficie}" BorderThickness="1"
+                  ClipToBounds="True" IsVisible="{Binding HasPreview}">
+            <Image Source="{Binding Preview}" Margin="12" Stretch="Uniform"
+                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+          </Border>
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="28" Spacing="6"
+                      IsVisible="{Binding !HasPreview}">
+            <PathIcon Data="{StaticResource IconoImagen}" Width="40" Height="40" Margin="0,0,0,10"
+                      Foreground="{DynamicResource TextoTenue}" HorizontalAlignment="Center" />
+            <TextBlock Text="Pega la captura con Ctrl+V" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
+            <TextBlock Classes="subtitulo" Text="o arrastra aquí el archivo" HorizontalAlignment="Center" />
+          </StackPanel>
+          <ProgressBar Classes="lectura" VerticalAlignment="Bottom" Margin="16,0,16,12" IsVisible="{Binding IsReading}" />
+        </Panel>
+
+        <StackPanel Grid.Row="1" Margin="0,14,0,0" Spacing="10">
+          <Button Classes.principal="{Binding SnipIsPrimary}" HorizontalAlignment="Stretch" Click="OnSnipClick"
+                  IsVisible="{Binding CanSnip}"
+                  ToolTip.Tip="Abre el recorte de pantalla de Windows y lee la ficha en cuanto la selecciones">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource IconoRecortar}" />
+              <TextBlock Text="Recortar la pantalla" />
+            </StackPanel>
+          </Button>
+          <Grid ColumnDefinitions="*,10,Auto">
+            <Button Grid.Column="0" Classes.principal="{Binding PasteIsPrimary}" HorizontalAlignment="Stretch"
+                    Command="{Binding PasteCommand}" ToolTip.Tip="Ctrl+V">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{StaticResource IconoPegar}" />
+                <TextBlock Text="Pegar del portapapeles" />
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="2" Click="OnOpenClick" ToolTip.Tip="Elegir un archivo de imagen">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{StaticResource IconoAbrir}" />
+                <TextBlock Text="Abrir…" />
+              </StackPanel>
+            </Button>
+          </Grid>
+        </StackPanel>
+
+        <Border Grid.Row="2" Classes="estado" Margin="0,14,0,0"
+                Classes.exito="{Binding IsSuccess}" Classes.aviso="{Binding IsWarning}" Classes.error="{Binding IsError}">
+          <Grid ColumnDefinitions="Auto,*">
+            <PathIcon Grid.Column="0" Margin="0,2,10,0" VerticalAlignment="Top" />
+            <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" FontSize="13.5" LineHeight="20" />
+          </Grid>
+        </Border>
+      </Grid>
+
+      <!-- Ficha, mensajes e informe -->
+      <ScrollViewer Grid.Column="2" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+        <StackPanel Spacing="24">
+
+          <Border Classes="tarjeta">
+            <StackPanel Spacing="16">
+              <DockPanel>
+                <TextBlock Classes="seccion" Text="Datos de la ficha" />
+                <TextBlock Classes="pista" Text="Corrige lo que haga falta; los mensajes se actualizan solos."
+                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+              </DockPanel>
+
+              <Grid ColumnDefinitions="2*,14,*,14,*" RowDefinitions="Auto,14,Auto,14,Auto">
+                <controls:FieldBox Grid.Row="0" Grid.Column="0" DataContext="{Binding Name}" />
+                <controls:FieldBox Grid.Row="0" Grid.Column="2" DataContext="{Binding Code}" />
+                <controls:FieldBox Grid.Row="0" Grid.Column="4" DataContext="{Binding Age}" />
+
+                <StackPanel Grid.Row="2" Grid.Column="0" Spacing="6">
+                  <TextBlock Classes="etiqueta" Text="Género" />
+                  <Border Classes="selector" Classes.revisar="{Binding Gender.NeedsReview}" ToolTip.Tip="{Binding Gender.Note}">
+                    <UniformGrid Columns="2">
+                      <RadioButton Theme="{StaticResource Segmento}" GroupName="Genero" Content="Masculino" IsChecked="{Binding IsMale}" />
+                      <RadioButton Theme="{StaticResource Segmento}" GroupName="Genero" Content="Femenino" IsChecked="{Binding IsFemale}" />
+                    </UniformGrid>
+                  </Border>
+                </StackPanel>
+                <controls:FieldBox Grid.Row="2" Grid.Column="2" DataContext="{Binding Ethnicity}" />
+                <controls:FieldBox Grid.Row="2" Grid.Column="4" DataContext="{Binding Residence}" />
+
+                <Grid Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="5" ColumnDefinitions="*,14,*,14,*,24,Auto">
+                  <controls:FieldBox Grid.Column="0" DataContext="{Binding ActiveByC}" />
+                  <controls:FieldBox Grid.Column="2" DataContext="{Binding Bolos}" />
+                  <controls:FieldBox Grid.Column="4" DataContext="{Binding Arrests}" />
+                  <CheckBox Grid.Column="6" VerticalAlignment="Bottom" Margin="0,0,0,10" IsChecked="{Binding PhotoMissing}"
+                            Content="La ficha no carga la foto"
+                            ToolTip.Tip="Márcalo si en la ficha sale «Editar ficha» en vez de la foto: el /me no comparará la foto con el fotograma." />
+                </Grid>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <StackPanel Spacing="12">
+            <DockPanel Margin="4,0">
+              <TextBlock Classes="seccion" Text="Mensajes para el chat" />
+              <TextBlock Classes="pista" Text="Cópialos en orden y pégalos en el juego. También con Ctrl+1 a Ctrl+4."
+                         HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </DockPanel>
+            <ItemsControl ItemsSource="{Binding Lines}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="10" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:RoleLineViewModel">
+                  <Border Classes="tarjeta mensaje" Classes.siguiente="{Binding IsNext}" Padding="18,14">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <Border Grid.Column="0" Classes="comando" Classes.do="{Binding IsDo}" VerticalAlignment="Top" Margin="0,2,14,0">
+                        <TextBlock Text="{Binding Command}" FontWeight="SemiBold" FontSize="13" />
+                      </Border>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
+                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="14.5" LineHeight="22" />
+                        <TextBlock Text="{Binding MissingHint}" FontSize="12.5" Foreground="{DynamicResource Rojo}"
+                                   IsVisible="{Binding !IsReady}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Margin="18,0,0,0" VerticalAlignment="Center" Spacing="6">
+                        <Button Classes="copiar" Classes.principal="{Binding IsNext}" Classes.copiado="{Binding JustCopied}"
+                                Command="{Binding CopyCommand}" ToolTip.Tip="{Binding Shortcut}" MinWidth="122">
+                          <Panel>
+                            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !JustCopied}">
+                              <PathIcon Data="{StaticResource IconoCopiar}" Width="15" Height="15" />
+                              <TextBlock Text="{Binding Number, StringFormat='Copiar {0}'}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding JustCopied}">
+                              <PathIcon Data="{StaticResource IconoCheck}" Width="15" Height="15" />
+                              <TextBlock Text="Copiado" />
+                            </StackPanel>
+                          </Panel>
+                        </Button>
+                        <TextBlock HorizontalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource TextoTenue}"
+                                   Text="{Binding Length, StringFormat='{}{0} caracteres'}" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <StackPanel Spacing="12">
+            <DockPanel Margin="4,0">
+              <TextBlock Classes="seccion" Text="Informe TI" />
+              <TextBlock Classes="pista" Text="La plantilla de fiscalia-documento, rellena con la ficha."
+                         HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </DockPanel>
+            <Border Classes="tarjeta" DataContext="{Binding Report}" x:DataType="vm:ReportViewModel">
+              <Grid ColumnDefinitions="*,14,*,14,*" RowDefinitions="Auto,14,Auto,18,Auto">
+                <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Spacing="6" Margin="0,0,14,0">
+                  <TextBlock Classes="etiqueta" Text="Agente resolutor" />
+                  <TextBox Text="{Binding Agent, UpdateSourceTrigger=LostFocus}" Classes.revisar="{Binding NeedsAgent}"
+                           Watermark="Nombre [placa]"
+                           ToolTip.Tip="Tu nombre y placa, como «Nombre [placa]». Se guarda para la próxima vez." />
+                </StackPanel>
+                <StackPanel Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="3" Spacing="6">
+                  <TextBlock Classes="etiqueta" Text="Solicitante" />
+                  <TextBox Text="{Binding Requester, UpdateSourceTrigger=LostFocus}" Watermark="Nombre [placa]"
+                           ToolTip.Tip="Quién pide el reconocimiento. Se guarda para la próxima vez." />
+                </StackPanel>
+
+                <StackPanel Grid.Row="2" Grid.Column="0" Spacing="6">
+                  <TextBlock Classes="etiqueta" Text="Ticket" />
+                  <TextBox Text="{Binding Ticket}" Watermark="Extraordinario / 0147" />
+                </StackPanel>
+                <StackPanel Grid.Row="2" Grid.Column="2" Spacing="6">
+                  <TextBlock Classes="etiqueta" Text="Coincidencia (%)" />
+                  <TextBox Text="{Binding Match}" Watermark="De 0 a 100" />
+                </StackPanel>
+                <StackPanel Grid.Row="2" Grid.Column="4" Spacing="6">
+                  <TextBlock Classes="etiqueta" Text="Enlace de los roles" />
+                  <TextBox Text="{Binding RolesLink}" Watermark="Opcional"
+                           ToolTip.Tip="La captura de los roles subida a Imgur u otra web." />
+                </StackPanel>
+
+                <DockPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="5">
+                  <Button DockPanel.Dock="Left" Classes="principal" Command="{Binding CopyCommand}" ToolTip.Tip="Ctrl+5">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <PathIcon Data="{StaticResource IconoCopiar}" />
+                      <TextBlock Text="Copiar informe" />
+                    </StackPanel>
+                  </Button>
+                  <Button DockPanel.Dock="Left" Margin="10,0,0,0" Click="OnReportClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <PathIcon Data="{StaticResource IconoDocumento}" />
+                      <TextBlock Text="Ver informe" />
+                    </StackPanel>
+                  </Button>
+                  <TextBlock Classes="pista" Margin="16,0,0,0" VerticalAlignment="Center"
+                             Text="Sale como imagen, lista para pegar con Ctrl+V. En «Ver informe» puedes cambiar cualquier campo o la foto." />
+                </DockPanel>
+              </Grid>
+            </Border>
+          </StackPanel>
+
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </Grid>
+</Window>

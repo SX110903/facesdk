@@ -1,0 +1,12 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tai.App.ViewModels"
+             x:Class="Tai.App.Controls.FieldBox"
+             x:DataType="vm:EditableField">
+
+  <StackPanel Spacing="6">
+    <TextBlock Classes="etiqueta" Text="{Binding Label}" />
+    <TextBox Text="{Binding Value}" Classes.revisar="{Binding NeedsReview}" ToolTip.Tip="{Binding Note}" />
+  </StackPanel>
+
+</UserControl>

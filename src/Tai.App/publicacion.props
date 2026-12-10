@@ -13,6 +13,8 @@
     <!-- Solo se recorta lo marcado como recortable (el runtime, Avalonia, Tai.Updates); el resto va entero. -->
     <PublishTrimmed>true</PublishTrimmed>
     <TrimMode>partial</TrimMode>
+    <!-- Avalonia.DesignerSupport (solo para el diseñador) da un aviso de recorte que aquí sería error. -->
+    <ILLinkTreatWarningsAsErrors>false</ILLinkTreatWarningsAsErrors>
     <!-- Tai habla solo español y no formatea nada según la región: sin ICU arranca antes y ocupa menos memoria. -->
     <InvariantGlobalization>true</InvariantGlobalization>
     <!-- Lo que no hace falta en una app de escritorio y el recortador puede quitar. -->
@@ -23,10 +25,15 @@
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>
 
-  <!-- SkiaSharp trae en Windows 100 MB de símbolos nativos que no sirven de nada en la carpeta publicada. -->
-  <Target Name="DropNativeSymbols" AfterTargets="ComputeResolvedFilesToPublishList">
+  <!--
+    SkiaSharp trae en Windows 100 MB de símbolos nativos que no sirven de nada en la carpeta
+    publicada, y Tai.Ocr deja sus dos bibliotecas de Tesseract: cada sistema se lleva solo la suya.
+  -->
+  <Target Name="DropForeignFiles" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'tesseract.dll' and '$(RuntimeIdentifier)' != 'win-x64'" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'libtesseract.so' and '$(RuntimeIdentifier)' != 'linux-x64'" />
     </ItemGroup>
   </Target>
 

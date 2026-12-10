@@ -5,7 +5,7 @@ Gracias por echar una mano. Antes de ponerte con algo grande, abre un issue y lo
 ## Entorno
 
 - SDK de .NET 10. La versión mínima está en `global.json` (`10.0.100`, con `rollForward: latestFeature`).
-- Linux o Windows de 64 bits para ejecutar la app. Los tests de net48 solo corren en Windows.
+- Linux o Windows de 64 bits para ejecutar la app.
 - Cualquier editor que entienda .NET 10 y archivos `.slnx`.
 
 En macOS se compila todo y se pasan los tests de net10.0, pero la app no se publica para ese sistema. Avalonia manda datos de uso al compilar; para no mandarlos, exporta `AVALONIA_TELEMETRY_OPTOUT=1` (la CI lo hace).
@@ -19,7 +19,7 @@ dotnet test --solution Tai.slnx -c Release
 dotnet format Tai.slnx --verify-no-changes
 ```
 
-En Linux y macOS, `dotnet test` lleva `-f net10.0`, porque los tests de net48 necesitan Windows. `dotnet format Tai.slnx` sin `--verify-no-changes` arregla el formato.
+`dotnet format Tai.slnx` sin `--verify-no-changes` arregla el formato.
 
 Para probar el ejecutable con la captura de ejemplo, igual que hace la CI (en Windows, `-r win-x64` y `publish\Tai.exe`):
 
@@ -75,7 +75,7 @@ var page = new MdcCapture { Age = "2O", AlertIcons = true }.ToPage();
 
 No subas capturas reales al repositorio ni uses nombres o códigos de personajes de otros jugadores en los tests. Si una captura real falla, abre un issue con el informe de `--diagnostico` y tapa lo que no quieras publicar.
 
-La ventana (`src/Tai`) no tiene tests automáticos. Si la tocas, pruébala a mano en Windows y cuenta en el PR qué has probado: las cuatro formas de cargar una captura, la edición de campos, los botones Copiar y los atajos.
+Los tests de `tests/Tai.App.Tests` cubren los ViewModels y el dibujo del informe, pero no el portapapeles ni los diálogos de cada sistema. Si tocas la ventana, pruébala a mano en Windows o Linux y cuenta en el PR qué has probado: las formas de cargar una captura, la edición de campos, los botones Copiar y los atajos.
 
 ## Añadir un campo de la ficha
 
@@ -101,7 +101,7 @@ Reglas que no se negocian:
 Antes de abrir el PR:
 
 - [ ] `dotnet build Tai.slnx -c Release` compila sin avisos.
-- [ ] Los tests pasan (net10.0 como mínimo; net48 si estás en Windows).
+- [ ] Los tests pasan.
 - [ ] `dotnet format Tai.slnx --verify-no-changes` no da cambios.
 - [ ] Los cambios en `Tai.Core` tienen tests.
 - [ ] Si tocas la ventana, la has probado en Windows y lo cuentas en el PR.

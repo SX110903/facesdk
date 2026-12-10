@@ -22,9 +22,6 @@ internal static class OcrImage
     // Por encima de esto, la captura ampliada gastaría demasiada memoria.
     private const double MaxDecodedSide = 6000;
 
-    // Cúbico y nítido: con filtros más suaves Tesseract pierde algún valor de la tabla.
-    private static readonly SKSamplingOptions Sampling = new(SKCubicResampler.CatmullRom);
-
     public static PreparedImage Prepare(byte[] data, ImagePreparation preparation)
     {
         var decoded = Decode(data, PageUpscale);
@@ -67,7 +64,8 @@ internal static class OcrImage
         var width = Math.Max(1, (int)(decoded.Width * scale));
         var height = Math.Max(1, (int)(decoded.Height * scale));
 
-        using var scaled = decoded.Resize(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul), Sampling)
+        // Cúbico y nítido: con filtros más suaves Tesseract pierde algún valor de la tabla.
+        using var scaled = decoded.Resize(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul), SKFilterQuality.High)
             ?? throw new InvalidDataException("No se ha podido ampliar la imagen.");
 
         return (new Pixels(scaled.Bytes, width, height), scale, decoded.Width, decoded.Height);

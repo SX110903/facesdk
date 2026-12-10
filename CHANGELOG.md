@@ -4,18 +4,29 @@ Aquí se apuntan los cambios de cada versión. El formato sigue [Keep a Changelo
 
 ## [Sin publicar]
 
+## [2.0.0] - 2026-12-11
+
 ### Añadido
 
 - Instalador para Windows (`Tai-Setup.exe`, sin permisos de administrador) y versión portable, y AppImage para Linux, hechos con Velopack.
 - Tai se actualiza solo: al arrancar comprueba en segundo plano si hay una versión nueva en las releases de GitHub, la descarga en silencio y la instala al cerrar, avisándolo antes en la barra de estado. La versión anterior desaparece. Es la única conexión de red de Tai.
 - Las releases llevan los paquetes completos y delta de las actualizaciones, `SHA256SUMS.txt`, el SBOM y las atestaciones de los instaladores y los paquetes.
 - `Tai.Ocr`: el OCR va dentro de la app, con Tesseract 5.5.1 y el modelo de español de tessdata_fast, para Windows y Linux x64. Ya no hace falta instalar ningún idioma de Windows.
+- Nueva app de escritorio `Tai.App` en Avalonia y .NET 10, con la misma funcionalidad que la de WPF: pegar, abrir, arrastrar o recortar la captura, ficha corregible con los campos dudosos en ámbar, los cuatro mensajes con su botón de copiar, la plantilla, el Informe TI y el modo `--diagnostico`.
+- Tema claro y oscuro según el sistema, tarjeta de bienvenida que pide el agente resolutor una sola vez y botón «Informar de un problema» que copia el diagnóstico y abre el issue.
+- Tests de la app (`tests/Tai.App.Tests`) y una herramienta (`tools/Tai.Capturas`) que genera las capturas de la documentación sin pantalla.
 
 ### Cambiado
 
 - La CI compila, prueba y publica en Linux y en Windows. Las herramientas de empaquetado (`vpk` y CycloneDX) van fijadas en `.config/dotnet-tools.json`.
 - El código se reconoce también cuando el OCR lee la almohadilla como "F" o "FH".
 - El código queda marcado para revisar cuando solo se ha podido leer bajo la foto.
+- Las imágenes admitidas son PNG, JPG, BMP, GIF y WEBP; TIFF ya no.
+- El archivo de ajustes conserva las mismas claves que la versión 1.1 y los acentos se guardan sin escapar.
+
+### Eliminado
+
+- La app de WPF sobre .NET Framework 4.8 y, con ella, la dependencia del OCR y los idiomas de Windows.
 
 ## [1.1.0] - 2026-12-10
 
@@ -59,6 +70,7 @@ Primera versión.
 - `ajustes.json` se lee con un tipo fijo y, ante cualquier error, se usan los valores por defecto.
 - Releases con `SHA256SUMS.txt`, SBOM CycloneDX y atestaciones de GitHub. El ejecutable aún no está firmado.
 
-[Sin publicar]: https://github.com/SX110903/facesdk/compare/v1.1.0...HEAD
+[Sin publicar]: https://github.com/SX110903/facesdk/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/SX110903/facesdk/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/SX110903/facesdk/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/SX110903/facesdk/releases/tag/v1.0.0

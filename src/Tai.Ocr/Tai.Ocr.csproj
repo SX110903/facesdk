@@ -23,7 +23,8 @@
   <ItemGroup>
     <!--
       libtesseract compilada con tools/build-tesseract.sh, sin dependencias del sistema. Se copia
-      junto al ejecutable, que es donde la busca DllImport; al publicar con un RID solo va la suya.
+      junto al ejecutable, que es donde la busca DllImport. Al publicar la app, publicacion.props
+      deja solo la del sistema de destino.
     -->
     <None Include="runtimes\win-x64\native\tesseract.dll" Link="tesseract.dll" CopyToOutputDirectory="PreserveNewest" Condition="'$(RuntimeIdentifier)' == '' or '$(RuntimeIdentifier)' == 'win-x64'" />
     <None Include="runtimes\linux-x64\native\libtesseract.so" Link="libtesseract.so" CopyToOutputDirectory="PreserveNewest" Condition="'$(RuntimeIdentifier)' == '' or '$(RuntimeIdentifier)' == 'linux-x64'" />

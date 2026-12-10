@@ -144,7 +144,7 @@ internal sealed record FichaImage
         if (withIcon)
         {
             // El triángulo rojo de alerta que el MDC pone delante de los ByC y BOLO.
-            var x = ValueRight - font.MeasureText(value) - 11;
+            var x = ValueRight - Width(value, font, paint) - 11;
             paint.Color = Alert;
             paint.Style = SKPaintStyle.Stroke;
             paint.StrokeWidth = 1.2f;
@@ -162,7 +162,15 @@ internal sealed record FichaImage
     private static void Write(SKCanvas canvas, string text, float x, float baseline, SKFont font, SKColor color, SKPaint paint, SKTextAlign align = SKTextAlign.Left)
     {
         paint.Color = color;
-        canvas.DrawText(text, x, baseline, align, font, paint);
+        paint.TextAlign = align;
+        canvas.DrawText(text, x, baseline, font, paint);
+    }
+
+    private static float Width(string text, SKFont font, SKPaint paint)
+    {
+        paint.Typeface = font.Typeface;
+        paint.TextSize = font.Size;
+        return paint.MeasureText(text);
     }
 
     // El MDC usa una sans geométrica muy parecida a Inter. La fuente va con los tests para que

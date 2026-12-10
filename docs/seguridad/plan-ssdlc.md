@@ -65,7 +65,7 @@ En cada PR y en cada push a `main` (`ci.yml`, en `ubuntu-latest` y `windows-late
 
 - Restauración con `--locked-mode`: si un paquete no coincide con el lock file, falla.
 - Build en Release con los avisos como errores.
-- Tests (en Windows, también los de net48).
+- Tests.
 - `dotnet format --verify-no-changes`.
 - `dotnet list package --vulnerable --include-transitive`, que busca paquetes con vulnerabilidades conocidas, incluidas las dependencias transitivas.
 - Publicación autocontenida para `linux-x64` y `win-x64` y prueba de humo del ejecutable: `Tai --diagnostico` con `docs/img/ficha-ejemplo.png`, una captura sintética con datos inventados, bajo Xvfb en Linux. Tiene que devolver 0. Es lo único que ejecuta el OCR real en la CI.

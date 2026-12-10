@@ -1,11 +1,11 @@
 # Arquitectura
 
-Tai tiene dos proyectos y uno de tests:
+Tai tiene cuatro proyectos, sus tests y una herramienta:
 
-- `src/Tai.Core` (netstandard2.0, sin dependencias). Todo lo que se puede probar sin Windows: el modelo de la página de OCR, la lectura de la ficha y la generación de los mensajes. No sabe nada de imágenes, de WPF ni de WinRT.
-- `src/Tai.Ocr` (net10.0). El OCR de la 2.0: Tesseract incluido, con el modelo de español y la preparación de imagen en SkiaSharp. Ver la decisión 2 bis.
-- `src/Tai` (WPF sobre .NET Framework 4.8, genera `Tai.exe`). La ventana, la carga de imágenes, el adaptador de OCR con `Windows.Media.Ocr`, el portapapeles, los ajustes y el modo `--diagnostico`.
-- `tests/Tai.Core.Tests` (xUnit v3, net10.0 y net48). Solo prueba `Tai.Core`. La ventana no tiene tests automáticos; la CI solo comprueba que abre con `--diagnostico`.
+- `src/Tai.Core` (netstandard2.0, sin dependencias). Todo lo que se puede probar sin pantalla ni motor: el modelo de la página de OCR, la lectura de la ficha, la generación de los mensajes y los textos del informe. No sabe nada de imágenes ni de ventanas.
+- `src/Tai.Ocr` (net10.0). El OCR incluido: Tesseract compilado a medida, con el modelo de español y la preparación de imagen en SkiaSharp. Ver la decisión 2.
+- `src/Tai.App` (net10.0, Avalonia, genera `Tai`). La ventana, la carga de imágenes, el portapapeles, los ajustes, el informe TI y el modo `--diagnostico`. `tests/Tai.App.Tests` prueba los ViewModels, los ajustes y el dibujo del informe sin pantalla, y `tools/Tai.Capturas` genera las capturas de la documentación.
+- `tests/Tai.Core.Tests` (xUnit v3, net10.0). Solo prueba `Tai.Core`.
 - `src/Tai.Updates` (net10.0). La instalación y las actualizaciones con Velopack: `Installer`, que va al principio de `Main`, y `Updater`, que busca, descarga y deja la versión nueva para aplicarla al cerrar. `tests/Tai.Updates.Tests` prueba la política de esperas y reintentos con un Velopack de mentira.
 - `tests/Tai.Ocr.Tests` (xUnit v3, net10.0). Dibuja fichas con SkiaSharp y datos inventados, las pasa por `CaptureReader` con el motor incluido y comprueba los nueve campos; también lee `docs/img/ficha-ejemplo.png`. Con `TAI_CAPTURAS` apuntando a una carpeta de capturas reales, que no están en el repositorio, las comprueba también.
 
@@ -30,7 +30,7 @@ Los nombres del código están en inglés, salvo la palabra del dominio, *ficha*
 
 ```
 imagen (bytes)
-  -> adaptador de OCR (ITextRecognizer, Windows.Media.Ocr)   -> OcrPage
+  -> motor de OCR (ITextRecognizer, Tai.Ocr)                  -> OcrPage
   -> FichaReader                                             -> FichaReading (Ficha + notas)
   -> ventana: el usuario revisa y corrige                    -> Ficha
   -> RoleGenerator (con RoleTemplate)                        -> 4 RoleLine
@@ -76,11 +76,11 @@ Todo lo que sale de la segunda o la tercera pasada lleva la nota "Leído en otra
 
 ## Decisiones
 
-### 1. .NET Framework 4.8 y WPF, no .NET 10 autocontenido
+### 1. De .NET Framework 4.8 y WPF a .NET 10 autocontenido y Avalonia
 
-Quien usa Tai es un jugador, no un desarrollador. La descarga tenía que ser pequeña y funcionar sin instalar nada.
+Quien usa Tai es un jugador, no un desarrollador. La descarga tenía que ser pequeña y funcionar sin instalar nada. La 1.x lo resolvió con .NET Framework 4.8 y WPF; la 2.0 tiene que correr también en Linux y llevar su propio OCR, así que pasa a .NET 10 autocontenido con Avalonia, y el tamaño y la instalación se cuidan con las decisiones 6 y 7. El núcleo sigue en netstandard2.0: no cuesta nada mantenerlo así y deja claro que no depende de nada.
 
-Lo medimos antes de decidir:
+Lo que se midió para la 1.x:
 
 - .NET 10 autocontenido en un solo archivo: unos 85 MB.
 - .NET 10 dependiente del runtime: obliga a instalar el Desktop Runtime y además lleva unos 25 MB de proyección de WinRT para poder usar el OCR.
@@ -88,15 +88,11 @@ Lo medimos antes de decidir:
 
 .NET Framework 4.8 viene con Windows 10 desde la versión 1903 y con Windows 11, y se actualiza con Windows Update. Las APIs de WinRT se usan con los contratos de `Microsoft.Windows.SDK.Contracts`, que solo hacen falta al compilar.
 
-A cambio, el núcleo tiene que ser netstandard2.0. Se escribe con C# moderno, pero faltan cosas de la biblioteca estándar (por ejemplo `IsExternalInit`, que se define a mano) y hay que tener cuidado con APIs que solo existen en .NET moderno. Por eso los tests se pasan también en net48.
+El núcleo en netstandard2.0 se escribe con C# moderno, pero le faltan cosas de la biblioteca estándar (por ejemplo `IsExternalInit`, que se define a mano).
 
-### 2. Windows.Media.Ocr, no Tesseract incluido
+### 2. Tesseract dentro de la app, no el OCR de Windows
 
-Tesseract habría supuesto llevar sus modelos de idioma (más de 30 MB para español e inglés) y bibliotecas nativas de terceros que habría que mantener al día. `Windows.Media.Ocr` ya está en Windows, funciona sin conexión y para texto de pantalla limpio como el del MDC lee bien.
-
-El coste: el usuario necesita un idioma de Windows con OCR (español o inglés), la calidad depende de Microsoft y no se puede ajustar el motor. Por eso el lector es tolerante a errores, marca lo dudoso y deja corregir. Si algún día hay que cambiar de motor, basta con otra implementación de `ITextRecognizer`.
-
-### 2 bis. En la 2.0, Tesseract dentro de la app
+La 1.x usaba `Windows.Media.Ocr`, que ya está en Windows y lee bien el texto de pantalla, a cambio de pedir al usuario un idioma de Windows con OCR y de no poder ajustar nada. Como el lector es tolerante a errores, marca lo dudoso y deja corregir, cambiar de motor es solo otra implementación de `ITextRecognizer`.
 
 La 2.0 corre también en Linux y no puede pedir al usuario que instale idiomas de Windows, así que el OCR va dentro: `src/Tai.Ocr` implementa `ITextRecognizer` con Tesseract 5.5.1 y el modelo `spa` de tessdata_fast (2,3 MB, incrustado en la DLL y cargado desde memoria), y la preparación de imagen de `OcrImage` está portada a SkiaSharp, que Avalonia ya trae. La imagen compuesta de la segunda pasada y `LastInkGroup` son los mismos. El punto de entrada es `OcrEngine.Load()`, que lanza `OcrUnavailableException` con un mensaje para el usuario si la biblioteca no carga. La instancia devuelta hace cada lectura en el pool de hilos y las pasa de una en una por el motor, así que vale una para toda la app.
 
@@ -106,17 +102,17 @@ Medido aquí en Linux, una ficha tarda entre 0,4 y 0,8 s con las dos pasadas y e
 
 ### 3. Ninguna dependencia de terceros en tiempo de ejecución
 
-El zip lleva `Tai.exe`, `Tai.Core.dll` y `Tai.exe.config`, y nada más. Los únicos paquetes son de compilación (`Microsoft.NETFramework.ReferenceAssemblies` y `Microsoft.Windows.SDK.Contracts`) y de tests (`xunit.v3`).
+La app publicada lleva el runtime de .NET, Avalonia con SkiaSharp, el Tesseract compilado a medida con su modelo y Velopack, y nada más: ninguno de ellos manda datos a ningún sitio y todos van fijados por versión y lock file. El resto de paquetes son de tests.
 
 Menos código ajeno que vigilar, una descarga pequeña y nada que actualizar en el equipo del usuario. El precio es escribir a mano cosas pequeñas: la distancia de Levenshtein, la base del MVVM o la lectura de los ajustes con `DataContractJsonSerializer`.
 
 ### 4. MVVM sin frameworks
 
-La ventana sigue MVVM con lo que ya trae WPF (`INotifyPropertyChanged`, `ICommand` y bindings) y un par de clases base propias de pocas líneas. Un framework como CommunityToolkit.Mvvm ahorraría algo de código repetido, pero sería una dependencia más dentro del zip para una sola ventana, y va en contra de la decisión 3.
+La ventana sigue MVVM con lo que ya traen .NET y Avalonia (`INotifyPropertyChanged`, `ICommand` y bindings) y un par de clases base propias de pocas líneas. Un framework como CommunityToolkit.Mvvm ahorraría algo de código repetido, pero sería una dependencia más para un par de ventanas, y va en contra de la decisión 3.
 
 ### 5. El informe TI se dibuja en Tai con la plantilla de la web
 
-La primera versión abría fiscalia-documento con los datos en el enlace, pero obligaba a pasar por el navegador y a pegar la foto a mano. Ahora la plantilla está en `Informes/ReportPage.xaml`, con los mismos campos, colores y valores de partida que `TiFacialTemplate.tsx` en la web; si uno cambia hay que cambiar el otro. Los textos que salen de la ficha (`TiReport` en el núcleo) son `DerivedText`: siguen a la ficha hasta que el usuario los toca, y una captura nueva los repone.
+La primera versión abría fiscalia-documento con los datos en el enlace, pero obligaba a pasar por el navegador y a pegar la foto a mano. Ahora la plantilla está en `Informes/ReportPage.axaml`, con los mismos campos, colores y valores de partida que `TiFacialTemplate.tsx` en la web; si uno cambia hay que cambiar el otro. Los textos que salen de la ficha (`TiReport` en el núcleo) son `DerivedText`: siguen a la ficha hasta que el usuario los toca, y una captura nueva los repone.
 
 La misma página sirve para la ventana del informe y para la imagen: `ReportImage` la mide fuera de pantalla y la pinta en un `RenderTargetBitmap` al doble de resolución, con `IsExport` para que no salgan las pistas de los campos vacíos. La foto de la ficha se recorta con la posición aproximada que da `FichaReader`, ajustada mirando los píxeles (`FacePhoto`).
 

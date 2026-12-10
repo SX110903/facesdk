@@ -88,12 +88,7 @@ jobs:
       - name: Compilar
         run: dotnet build Tai.slnx -c Release --no-restore
 
-      - name: Tests (Linux)
-        if: runner.os == 'Linux'
-        run: dotnet test --solution Tai.slnx -c Release --no-build -f net10.0
-
-      - name: Tests (Windows)
-        if: runner.os == 'Windows'
+      - name: Tests
         run: dotnet test --solution Tai.slnx -c Release --no-build
 
       - name: Publicar
@@ -199,18 +194,18 @@ jobs:
         uses: actions/attest@v4
         with:
           subject-path: |
-            dist/Tai-Setup.exe
-            dist/Tai-Portable.zip
-            dist/Tai.AppImage
+            dist/*Setup.exe
+            dist/*Portable.zip
+            dist/*.AppImage
             dist/*.nupkg
 
       - name: Atestación del SBOM
         uses: actions/attest@v4
         with:
           subject-path: |
-            dist/Tai-Setup.exe
-            dist/Tai-Portable.zip
-            dist/Tai.AppImage
+            dist/*Setup.exe
+            dist/*Portable.zip
+            dist/*.AppImage
           sbom-path: dist/Tai-${{ env.VERSION }}-sbom.cdx.json
 
       - name: Crear release
