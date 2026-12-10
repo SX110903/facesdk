@@ -231,6 +231,11 @@ public static class FichaReader
                 FichaField.Code,
                 $"El código sale distinto en la tabla ({fromTable}) y bajo la foto ({fromCaption})."));
         }
+        else if (fromTable is null)
+        {
+            // El pie de la foto es la letra más pequeña de la ficha y no hay con qué contrastarlo.
+            doubts.Add(new ReadingNote(FichaField.Code, "El código solo se ha leído bajo la foto; compruébalo."));
+        }
         else if (code.Any(char.IsDigit))
         {
             doubts.Add(new ReadingNote(FichaField.Code, "El código tiene números: comprueba que no sea una O, una I o una B."));

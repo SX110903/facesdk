@@ -116,6 +116,28 @@ public class FichaReaderTests
     }
 
     [Fact]
+    public void Marks_the_code_when_only_the_caption_gives_it()
+    {
+        var capture = new MdcCapture { Identification = "HOOQBE", Caption = "#OOBE" };
+
+        var reading = FichaReader.Read(capture.ToPage());
+
+        Assert.Equal("#OOBE", reading.Ficha.Code);
+        Assert.Contains(FichaField.Code, reading.FieldsToReview);
+    }
+
+    [Fact]
+    public void Trusts_the_code_of_the_table_when_the_caption_is_unreadable()
+    {
+        var capture = new MdcCapture { Identification = "#WVRR", Caption = "FPNVRR" };
+
+        var reading = FichaReader.Read(capture.ToPage());
+
+        Assert.Equal("#WVRR", reading.Ficha.Code);
+        Assert.Empty(reading.Notes);
+    }
+
+    [Fact]
     public void Finds_the_name_without_the_code_under_it()
     {
         var capture = new MdcCapture { Caption = null, Name = "Dario Fuentes" };

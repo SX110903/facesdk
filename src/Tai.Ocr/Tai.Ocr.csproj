@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Tai.Ocr</RootNamespace>
+    <!-- Lo pide LibraryImport para generar las llamadas a Tesseract. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Tai.Core\Tai.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Modelo de español de tessdata_fast. Va dentro de la DLL y se carga desde memoria. -->
+    <EmbeddedResource Include="tessdata\spa.traineddata" LogicalName="Tai.Ocr.spa.traineddata" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      libtesseract compilada con tools/build-tesseract.sh, sin dependencias del sistema. Se copia
+      junto al ejecutable, que es donde la busca DllImport; al publicar con un RID solo va la suya.
+    -->
+    <None Include="runtimes\win-x64\native\tesseract.dll" Link="tesseract.dll" CopyToOutputDirectory="PreserveNewest" Condition="'$(RuntimeIdentifier)' == '' or '$(RuntimeIdentifier)' == 'win-x64'" />
+    <None Include="runtimes\linux-x64\native\libtesseract.so" Link="libtesseract.so" CopyToOutputDirectory="PreserveNewest" Condition="'$(RuntimeIdentifier)' == '' or '$(RuntimeIdentifier)' == 'linux-x64'" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tai.Ocr.Tests" />
+  </ItemGroup>
+
+</Project>

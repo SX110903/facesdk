@@ -49,7 +49,7 @@ internal static class OcrValues
 
     /// <summary>
     /// Código de personaje con almohadilla ("#PLMX"), o null si el texto no lo parece.
-    /// El OCR a veces lee la almohadilla como "H" o "4", o se la come.
+    /// El OCR a veces lee la almohadilla como "H", "4" o "FH", o se la come.
     /// </summary>
     public static string? Code(string text)
     {
@@ -59,9 +59,9 @@ internal static class OcrValues
         {
             compact = compact.Substring(1);
         }
-        else if (compact.Length == 5 && "H4*+".IndexOf(compact[0]) >= 0)
+        else if (compact.Length is 5 or 6 && compact.Take(compact.Length - 4).All(c => "HF4*+".IndexOf(c) >= 0))
         {
-            compact = compact.Substring(1);
+            compact = compact.Substring(compact.Length - 4);
         }
 
         return CodePattern.IsMatch(compact) ? "#" + compact : null;
