@@ -4,6 +4,17 @@ Aquí se apuntan los cambios de cada versión. El formato sigue [Keep a Changelo
 
 ## [Sin publicar]
 
+### Añadido
+
+- Nueva app de escritorio `Tai.App` en Avalonia y .NET 10, con la misma funcionalidad que la de WPF: pegar, abrir, arrastrar o recortar la captura, ficha corregible con los campos dudosos en ámbar, los cuatro mensajes con su botón de copiar, la plantilla, el Informe TI y el modo `--diagnostico`.
+- Tema claro y oscuro según el sistema, tarjeta de bienvenida que pide el agente resolutor una sola vez y botón «Informar de un problema» que copia el diagnóstico y abre el issue.
+- Tests de la app (`tests/Tai.App.Tests`) y una herramienta (`tools/Tai.Capturas`) que genera las capturas de la documentación sin pantalla.
+
+### Cambiado
+
+- Las imágenes admitidas son PNG, JPG, BMP, GIF y WEBP; TIFF ya no.
+- El archivo de ajustes conserva las mismas claves que la versión 1.1 y los acentos se guardan sin escapar.
+
 ## [1.1.0] - 2026-12-10
 
 ### Añadido
