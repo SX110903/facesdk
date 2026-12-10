@@ -1,0 +1,92 @@
+# Pendiente: fijar las acciones por SHA (ver docs/seguridad/plan-ssdlc.md).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      - name: Restaurar
+        run: dotnet restore Tai.slnx --locked-mode
+
+      - name: Compilar
+        run: dotnet build Tai.slnx -c Release --no-restore
+
+      - name: Tests (net10.0 y net48)
+        run: dotnet test --project tests/Tai.Core.Tests/Tai.Core.Tests.csproj -c Release --no-build
+
+      - name: Formato
+        run: dotnet format Tai.slnx --verify-no-changes --no-restore
+
+      - name: Dependencias vulnerables
+        run: |
+          # dotnet list termina con 0 aunque encuentre vulnerabilidades.
+          $salida = dotnet list Tai.slnx package --vulnerable --include-transitive | Out-String
+          Write-Output $salida
+          if ($salida -match 'has the following vulnerable packages') {
+            throw 'Hay paquetes con vulnerabilidades conocidas.'
+          }
+
+      - name: Publicar
+        run: dotnet publish src/Tai/Tai.csproj -c Release -o publish --no-restore
+
+      - name: Prueba de humo
+        run: |
+          # Tai.exe es una aplicación gráfica: sin Start-Process -Wait no se espera su salida ni su código.
+          $p = Start-Process -FilePath publish\Tai.exe -ArgumentList '--diagnostico', 'informe.txt', 'docs\img\ficha-ejemplo.png' -Wait -PassThru -NoNewWindow
+          if (Test-Path informe.txt) { Get-Content informe.txt }
+          if ($p.ExitCode -ne 0) { throw "Tai.exe --diagnostico terminó con código $($p.ExitCode)." }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tai-win
+          path: publish/
+          if-no-files-found: error
+          retention-days: 7
+
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      - name: Restaurar
+        run: dotnet restore Tai.slnx --locked-mode
+
+      - name: Tests (net10.0)
+        run: dotnet test --project tests/Tai.Core.Tests/Tai.Core.Tests.csproj -c Release -f net10.0 --no-restore

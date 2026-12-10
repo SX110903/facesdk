@@ -1,0 +1,55 @@
+name: Error
+description: Algo no funciona como debería.
+labels: [bug]
+body:
+  - type: textarea
+    id: que-paso
+    attributes:
+      label: Qué pasó
+      description: Pasos para reproducirlo, si los conoces.
+    validations:
+      required: true
+
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Qué esperabas
+    validations:
+      required: true
+
+  - type: input
+    id: version-tai
+    attributes:
+      label: Versión de Tai
+      placeholder: 1.0.0
+    validations:
+      required: true
+
+  - type: input
+    id: version-windows
+    attributes:
+      label: Versión de Windows
+      placeholder: Windows 11 24H2
+    validations:
+      required: true
+
+  - type: input
+    id: idioma-windows
+    attributes:
+      label: Idioma de Windows
+      description: El reconocimiento de texto depende de los idiomas instalados.
+      placeholder: Español (España)
+    validations:
+      required: true
+
+  - type: textarea
+    id: informe
+    attributes:
+      label: Informe de diagnóstico
+      description: |
+        Ejecuta `Tai.exe --diagnostico informe.txt` y arrastra aquí el archivo o pega su contenido. Revísalo antes de enviarlo.
+
+  - type: markdown
+    attributes:
+      value: |
+        Este issue es público. No adjuntes capturas con datos de jugadores reales salvo que estén de acuerdo en que se publiquen.
