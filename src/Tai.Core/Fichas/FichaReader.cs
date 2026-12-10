@@ -91,12 +91,15 @@ public static class FichaReader
             .Where(field => !ficha.Has(field) && labels.ContainsKey(field))
             .Select(field =>
             {
+                // Alto justo para no coger trozos de las filas de arriba y abajo. A lo ancho, el
+                // valor cabe con holgura: tres cifras y el icono de alerta que llevan los ByC y BOLO.
                 var label = labels[field].Bounds;
                 var h = label.Height;
                 return new RetryRow(
                     field,
-                    new Box(label.X - h * 0.3, label.Y - h * 0.35, label.Width + h * 0.6, h * 1.7),
-                    new Box(valuesRight - h * 1.7, label.Y - h * 0.35, h * 2.0, h * 1.7));
+                    new Box(label.X - h * 0.3, label.Y - h * 0.2, label.Width + h * 0.6, h * 1.4),
+                    new Box(valuesRight - h * 3, label.Y - h * 0.2, h * 3.3, h * 1.4),
+                    h);
             })
             .ToList();
     }

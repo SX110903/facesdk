@@ -3,15 +3,19 @@ using Tai.Core.Ocr;
 namespace Tai.Core.Fichas;
 
 /// <summary>Una fila de la tabla cuyo número no se leyó: dónde está la etiqueta y dónde debería estar el valor.</summary>
-internal sealed record RetryRow(FichaField Field, Box Label, Box Value);
+internal sealed record RetryRow(FichaField Field, Box Label, Box Value, double TextHeight);
 
 /// <summary>
 /// Segunda lectura de los números sueltos de la tabla (ByC, BOLO, arrestos). En la captura
-/// están lejos de su etiqueta y el OCR suele ignorar un dígito solo. Aquí se recorta cada
-/// etiqueta y el hueco de su valor y se pegan juntos, una fila debajo de otra.
+/// están lejos de su etiqueta y el OCR de Windows ignora un dígito solo: ni siquiera lo lee
+/// recortado aparte. Lo lee si va pegado a su etiqueta como una palabra más, así que se
+/// recorta cada etiqueta y su número y se pegan juntos, una fila debajo de otra.
 /// </summary>
 internal static class RowStitcher
 {
+    // Hueco entre la etiqueta y el número, en alturas de letra: el de una palabra a otra.
+    private const double WordGap = 0.4;
+
     public static Composite Compose(IReadOnlyList<RetryRow> rows)
     {
         var margin = rows.Max(r => r.Label.Height);
@@ -22,10 +26,10 @@ internal static class RowStitcher
         foreach (var row in rows)
         {
             var label = new Box(margin, y, row.Label.Width, row.Label.Height);
-            var value = new Box(label.Right + row.Label.Height * 0.5, y, row.Value.Width, row.Value.Height);
+            var value = new Box(label.Right + row.TextHeight * WordGap, y + (row.Value.Y - row.Label.Y), row.Value.Width, row.Value.Height);
 
             pieces.Add(new CompositePiece(row.Label, label));
-            pieces.Add(new CompositePiece(row.Value, value));
+            pieces.Add(new CompositePiece(row.Value, value, FitToInk: true));
 
             width = Math.Max(width, value.Right);
             y += Math.Max(label.Height, value.Height) + row.Label.Height;

@@ -74,7 +74,16 @@ internal static class OcrImage
 
         foreach (var piece in composite.Pieces)
         {
-            target.CopyFrom(decoded.Pixels, Scaled(piece.Source, scale), Scaled(piece.Target, scale));
+            var from = Scaled(piece.Source, scale);
+            var to = Scaled(piece.Target, scale);
+
+            if (piece.FitToInk && decoded.Pixels.LastInkGroup(from) is { } ink)
+            {
+                to = (to.X, to.Y + (ink.Y - from.Y), ink.Width, ink.Height);
+                from = ink;
+            }
+
+            target.CopyFrom(decoded.Pixels, from, to);
         }
 
         ToDarkTextOnLight(target.Bgra);
@@ -130,9 +139,9 @@ internal static class OcrImage
         for (var i = 0; i < bgra.Length; i += 4)
         {
             int blue = bgra[i], green = bgra[i + 1], red = bgra[i + 2];
-            var isRed = red > 120 && green * 2 < red && blue * 2 < red;
+            var isRed = IsRed(red, green, blue);
 
-            var luma = (byte)(((blue * 29) + (green * 150) + (red * 77)) >> 8);
+            var luma = Luma(red, green, blue);
             bgra[i] = luma;
             bgra[i + 3] = isRed ? (byte)0 : (byte)255;
 
@@ -164,8 +173,15 @@ internal static class OcrImage
         }
     }
 
+    private static bool IsRed(int red, int green, int blue) => red > 120 && green * 2 < red && blue * 2 < red;
+
+    private static byte Luma(int red, int green, int blue) => (byte)(((blue * 29) + (green * 150) + (red * 77)) >> 8);
+
     private sealed class Pixels(byte[] bgra, int width, int height)
     {
+        // Diferencia de brillo con el fondo a partir de la cual un píxel es trazo y no ruido.
+        private const int InkContrast = 80;
+
         public byte[] Bgra { get; } = bgra;
 
         public int Width => width;
@@ -177,6 +193,39 @@ internal static class OcrImage
             x = Math.Max(0, Math.Min(width - 1, x));
             y = Math.Max(0, Math.Min(height - 1, y));
             return BitConverter.ToInt32(Bgra, ((y * width) + x) * 4);
+        }
+
+        /// <summary>
+        /// El recuadro del último grupo de trazos de un recorte: el número de una fila, sin el
+        /// icono rojo ni el hueco que lo separa de la etiqueta. Null si el recorte está vacío.
+        /// </summary>
+        public (int X, int Y, int Width, int Height)? LastInkGroup((int X, int Y, int Width, int Height) area)
+        {
+            var background = Brightness(ColorAt(area.X, area.Y));
+            var columns = Enumerable.Range(area.X, area.Width)
+                .Select(x => Enumerable.Range(area.Y, area.Height).Any(y => IsInk(x, y)))
+                .ToList();
+
+            // Entre cifras hay uno o dos píxeles; entre el icono y el número, medio carácter.
+            if (InkColumns.LastGroup(columns, area.Height / 5) is not { } group)
+            {
+                return null;
+            }
+
+            var left = area.X + group.Start;
+            var right = area.X + group.End;
+            var rows = Enumerable.Range(area.Y, area.Height)
+                .Where(y => Enumerable.Range(left, right - left + 1).Any(x => IsInk(x, y)))
+                .ToList();
+
+            const int Pad = 2;
+            return (left - Pad, rows[0] - Pad, right - left + 1 + (2 * Pad), rows[rows.Count - 1] - rows[0] + 1 + (2 * Pad));
+
+            bool IsInk(int x, int y)
+            {
+                var color = ColorAt(x, y);
+                return !IsRed(Red(color), Green(color), Blue(color)) && Math.Abs(Brightness(color) - background) > InkContrast;
+            }
         }
 
         public void Fill(int color)
@@ -216,5 +265,13 @@ internal static class OcrImage
 
         public SoftwareBitmap ToBitmap() =>
             SoftwareBitmap.CreateCopyFromBuffer(Bgra.AsBuffer(), BitmapPixelFormat.Bgra8, width, height, BitmapAlphaMode.Premultiplied);
+
+        private static int Blue(int color) => color & 0xFF;
+
+        private static int Green(int color) => (color >> 8) & 0xFF;
+
+        private static int Red(int color) => (color >> 16) & 0xFF;
+
+        private static int Brightness(int color) => Luma(Red(color), Green(color), Blue(color));
     }
 }

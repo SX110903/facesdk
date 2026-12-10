@@ -73,6 +73,38 @@ public class ChatTextTests
         Assert.Equal(new string('x', 59), ChatText.Clean(new string('x', 59) + "\U0001F600"));
 }
 
+public class InkColumnsTests
+{
+    [Theory]
+    [InlineData("..##.#..", 1, 2, 5)]
+    [InlineData("##....##.#", 1, 6, 9)]
+    [InlineData("##....##.#", 4, 0, 9)]
+    [InlineData("#.......", 1, 0, 0)]
+    public void Finds_the_last_group(string columns, int maxGap, int start, int end) =>
+        Assert.Equal((start, end), InkColumns.LastGroup(columns.Select(c => c == '#').ToList(), maxGap));
+
+    [Fact]
+    public void An_empty_crop_has_no_group() =>
+        Assert.Null(InkColumns.LastGroup([false, false, false], 1));
+}
+
+public class RowStitcherTests
+{
+    [Fact]
+    public void Puts_each_number_right_after_its_label()
+    {
+        var reading = FichaReader.Read(new MdcCapture { ActiveByC = null, Arrests = null }.ToPage());
+
+        var composite = RowStitcher.Compose(reading.RowsToRetry);
+
+        Assert.Equal(4, composite.Pieces.Count);
+        Assert.All(composite.Pieces.Where((_, i) => i % 2 == 1), value => Assert.True(value.FitToInk));
+        Assert.All(composite.Pieces.Where((_, i) => i % 2 == 0), label => Assert.False(label.FitToInk));
+        var (label, number) = (composite.Pieces[0].Target, composite.Pieces[1].Target);
+        Assert.InRange(number.X - label.Right, 1, 13);
+    }
+}
+
 public class FichaReadingTests
 {
     [Fact]
