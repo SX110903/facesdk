@@ -1,6 +1,6 @@
 using Avalonia;
 using Avalonia.Media;
-using Tai.Updates;
+using Velopack;
 
 namespace Tai.App;
 
@@ -9,8 +9,9 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        // Antes que nada: el instalador puede arrancar Tai solo para colocar o quitar accesos directos.
-        Installer.Run(args);
+        // Antes que nada, y aquí mismo porque vpk lo comprueba al empaquetar: al instalar, actualizar
+        // o desinstalar, Velopack arranca Tai con argumentos propios y lo termina desde esta línea.
+        VelopackApp.Build().SetArgs(args).Run();
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

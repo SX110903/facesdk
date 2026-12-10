@@ -139,7 +139,8 @@
           "Avalonia.Themes.Fluent": "[11.3.23, )",
           "Tai.Core": "[2.0.0, )",
           "Tai.Ocr": "[2.0.0, )",
-          "Tai.Updates": "[2.0.0, )"
+          "Tai.Updates": "[2.0.0, )",
+          "Velopack": "[1.2.161, )"
         }
       },
       "tai.core": {

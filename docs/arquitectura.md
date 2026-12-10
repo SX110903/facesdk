@@ -6,7 +6,7 @@ Tai tiene cuatro proyectos, sus tests y una herramienta:
 - `src/Tai.Ocr` (net10.0). El OCR incluido: Tesseract compilado a medida, con el modelo de español y la preparación de imagen en SkiaSharp. Ver la decisión 2.
 - `src/Tai.App` (net10.0, Avalonia, genera `Tai`). La ventana, la carga de imágenes, el portapapeles, los ajustes, el informe TI y el modo `--diagnostico`. `tests/Tai.App.Tests` prueba los ViewModels, los ajustes y el dibujo del informe sin pantalla, y `tools/Tai.Capturas` genera las capturas de la documentación.
 - `tests/Tai.Core.Tests` (xUnit v3, net10.0). Solo prueba `Tai.Core`.
-- `src/Tai.Updates` (net10.0). La instalación y las actualizaciones con Velopack: `Installer`, que va al principio de `Main`, y `Updater`, que busca, descarga y deja la versión nueva para aplicarla al cerrar. `tests/Tai.Updates.Tests` prueba la política de esperas y reintentos con un Velopack de mentira.
+- `src/Tai.Updates` (net10.0). Las actualizaciones con Velopack: `Updater` busca, descarga y deja la versión nueva para aplicarla al cerrar, e `Installer` dice qué versión hay instalada. La llamada a `VelopackApp` va en el `Main` de la app, porque `vpk` comprueba que esté ahí al empaquetar. `tests/Tai.Updates.Tests` prueba la política de esperas y reintentos con un Velopack de mentira.
 - `tests/Tai.Ocr.Tests` (xUnit v3, net10.0). Dibuja fichas con SkiaSharp y datos inventados, las pasa por `CaptureReader` con el motor incluido y comprueba los nueve campos; también lee `docs/img/ficha-ejemplo.png`. Con `TAI_CAPTURAS` apuntando a una carpeta de capturas reales, que no están en el repositorio, las comprueba también.
 
 Dentro de `Tai.Core` hay tres carpetas:
