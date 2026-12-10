@@ -2,7 +2,7 @@
 
 Cómo se trata la seguridad en Tai en cada fase, desde los requisitos hasta el mantenimiento. Es un proyecto pequeño con un mantenedor, así que el plan se limita a lo que de verdad se hace o está previsto. Lo que falta está al final, en Pendiente.
 
-Última revisión: 10 de diciembre de 2026, versión 1.0.0.
+Última revisión: 10 de diciembre de 2026, versión 1.1.0.
 
 ## Requisitos de seguridad
 

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Threading;
+using Tai.Informes;
 using Tai.Ocr;
 using Tai.Settings;
 using Tai.ViewModels;
@@ -39,7 +40,8 @@ public partial class App : Application
     {
         var ocr = new WindowsOcr();
         var problem = ocr.IsAvailable ? null : new OcrUnavailableException().Message;
-        return new MainWindow(new MainViewModel(ocr, new SettingsSession(SettingsStore.ForCurrentUser()), problem));
+        var settings = new SettingsSession(SettingsStore.ForCurrentUser());
+        return new MainWindow(new MainViewModel(ocr, settings, ReportImage.Render, problem));
     }
 
     // Para el diagnóstico: comprueba que la ventana y su tema cargan sin mostrarla en pantalla.

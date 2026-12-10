@@ -43,11 +43,16 @@ internal sealed class MainViewModel : Observable
     private string _status = "Pega una captura de la Ficha Gubernamental con Ctrl+V, recórtala o arrástrala aquí.";
     private StatusKind _statusKind;
 
-    public MainViewModel(ITextRecognizer recognizer, SettingsSession settings, string? startupProblem = null)
+    public MainViewModel(
+        ITextRecognizer recognizer,
+        SettingsSession settings,
+        Func<ReportViewModel, BitmapSource> renderReport,
+        string? startupProblem = null)
     {
         _reader = new CaptureReader(recognizer);
         _settings = settings;
-        Report = new ReportViewModel(settings, CurrentFicha, ShowStatus);
+        Report = new ReportViewModel(settings, renderReport, ShowStatus);
+        Report.UseFicha(CurrentFicha());
 
         foreach (var field in Fields)
         {
@@ -354,11 +359,14 @@ internal sealed class MainViewModel : Observable
             return;
         }
 
-        var lines = new RoleGenerator(Template).Generate(CurrentFicha());
+        var ficha = CurrentFicha();
+        var lines = new RoleGenerator(Template).Generate(ficha);
         for (var i = 0; i < lines.Count; i++)
         {
             Lines[i].Update(lines[i]);
         }
+
+        Report.UseFicha(ficha);
 
         CommandManager.InvalidateRequerySuggested();
     }

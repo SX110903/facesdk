@@ -6,7 +6,7 @@ using Tai.Core.Ocr;
 
 namespace Tai.Input;
 
-/// <summary>Recorta la foto de la ficha para pegarla en el informe.</summary>
+/// <summary>Recorta la foto de la ficha para el informe.</summary>
 internal static class FacePhoto
 {
     // Diferencia de brillo con el fondo de la ficha a partir de la cual un píxel es de la foto.
@@ -35,20 +35,6 @@ internal static class FacePhoto
         var crop = new CroppedBitmap(image, photo);
         crop.Freeze();
         return crop;
-    }
-
-    /// <summary>Copia la foto con dos formatos: PNG para los navegadores y bitmap para el resto.</summary>
-    public static void CopyToClipboard(BitmapSource photo)
-    {
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(photo));
-        var png = new MemoryStream();
-        encoder.Save(png);
-
-        var data = new DataObject();
-        data.SetImage(photo);
-        data.SetData("PNG", png);
-        Clipboard.SetDataObject(data, copy: true);
     }
 
     private static Int32Rect? FindPhoto(BitmapSource image, Int32Rect area, Box estimate)

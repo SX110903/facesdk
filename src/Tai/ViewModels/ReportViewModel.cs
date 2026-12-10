@@ -1,37 +1,53 @@
-using System.ComponentModel;
-using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Tai.Core.Fichas;
 using Tai.Core.Informes;
 using Tai.Core.Ocr;
+using Tai.Informes;
 using Tai.Input;
 using Tai.Settings;
 
 namespace Tai.ViewModels;
 
 /// <summary>
-/// El Informe TI en fiscalia-documento. Aquí solo se escribe lo que la ficha no dice; quién
-/// firma y quién lo pide se recuerdan de una vez para otra.
+/// El Informe Técnico TI, con la plantilla de fiscalia-documento. Lo que dice la ficha se rellena
+/// solo, quién firma y quién lo pide se recuerdan de una vez para otra, y por cada caso basta con
+/// el ticket y el porcentaje. Todo lo demás lleva el valor de la web y se puede cambiar.
 /// </summary>
 internal sealed class ReportViewModel : Observable
 {
     private readonly SettingsSession _settings;
-    private readonly Func<Ficha> _currentFicha;
+    private readonly Func<ReportViewModel, BitmapSource> _render;
     private readonly Action<string, StatusKind> _showStatus;
 
     private string _ticket = string.Empty;
     private string _match = string.Empty;
     private string _rolesLink = string.Empty;
-    private byte[]? _capture;
-    private Box? _photo;
+    private string _resolverDepartment = TiReport.ResolverDepartment;
+    private string _relatedInvestigation = TiReport.RelatedInvestigation;
+    private string _reason = TiReport.Reason;
+    private string _study = TiReport.Study;
+    private string _studyPlace = TiReport.StudyPlace;
+    private string _resources = TiReport.Resources;
+    private string _feedback = "Haz clic en cualquier texto del informe para cambiarlo.";
+    private ImageSource? _fichaPhoto;
+    private ImageSource? _pastedPhoto;
+    private bool _photoLoaded = true;
+    private bool _newCapture = true;
 
-    public ReportViewModel(SettingsSession settings, Func<Ficha> currentFicha, Action<string, StatusKind> showStatus)
+    public ReportViewModel(
+        SettingsSession settings,
+        Func<ReportViewModel, BitmapSource> render,
+        Action<string, StatusKind> showStatus)
     {
         _settings = settings;
-        _currentFicha = currentFicha;
+        _render = render;
         _showStatus = showStatus;
-        OpenCommand = new DelegateCommand(Open);
+        Date.Reset(TiReport.Date(DateTimeOffset.Now));
+        CopyCommand = new DelegateCommand(Copy);
     }
 
     public string Agent
@@ -44,6 +60,12 @@ internal sealed class ReportViewModel : Observable
     {
         get => _settings.Current.Requester;
         set => Remember(_settings.Current with { Requester = value ?? string.Empty }, nameof(Requester));
+    }
+
+    public string RequesterDepartment
+    {
+        get => _settings.Current.RequesterDepartment;
+        set => Remember(_settings.Current with { RequesterDepartment = value ?? string.Empty }, nameof(RequesterDepartment));
     }
 
     public bool NeedsAgent => Agent.Trim().Length == 0;
@@ -66,13 +88,190 @@ internal sealed class ReportViewModel : Observable
         set => Set(ref _rolesLink, value ?? string.Empty);
     }
 
-    public ICommand OpenCommand { get; }
+    public string ResolverDepartment
+    {
+        get => _resolverDepartment;
+        set => Set(ref _resolverDepartment, value ?? string.Empty);
+    }
 
-    /// <summary>La captura leída y dónde está su foto, para recortarla al abrir el informe.</summary>
+    public string RelatedInvestigation
+    {
+        get => _relatedInvestigation;
+        set => Set(ref _relatedInvestigation, value ?? string.Empty);
+    }
+
+    public string Reason
+    {
+        get => _reason;
+        set => Set(ref _reason, value ?? string.Empty);
+    }
+
+    public string Study
+    {
+        get => _study;
+        set => Set(ref _study, value ?? string.Empty);
+    }
+
+    public string StudyPlace
+    {
+        get => _studyPlace;
+        set => Set(ref _studyPlace, value ?? string.Empty);
+    }
+
+    public string Resources
+    {
+        get => _resources;
+        set => Set(ref _resources, value ?? string.Empty);
+    }
+
+    public DerivedText Date { get; } = new();
+
+    public DerivedText FirstName { get; } = new();
+
+    public DerivedText LastName { get; } = new();
+
+    public DerivedText Id { get; } = new();
+
+    public DerivedText Caption { get; } = new();
+
+    public DerivedText Observations { get; } = new();
+
+    /// <summary>La foto pegada a mano manda; si no, la de la ficha, salvo que la ficha no la cargue.</summary>
+    public ImageSource? Photo => _pastedPhoto ?? (_photoLoaded ? _fichaPhoto : null);
+
+    public bool HasPhoto => Photo is not null;
+
+    /// <summary>Lo último que ha pasado al copiar o guardar, para la ventana del informe.</summary>
+    public string Feedback
+    {
+        get => _feedback;
+        private set => Set(ref _feedback, value);
+    }
+
+    public ICommand CopyCommand { get; }
+
+    public string SuggestedFileName
+    {
+        get
+        {
+            var name = $"Informe TI {Caption.Value}".Trim();
+            var invalid = Path.GetInvalidFileNameChars();
+            return new string(name.Where(c => !invalid.Contains(c)).ToArray()) + ".png";
+        }
+    }
+
+    /// <summary>Una captura nueva: se recorta su foto y los datos de la ficha vuelven a mandar.</summary>
     public void UseCapture(byte[] capture, Box? photo)
     {
-        _capture = capture;
-        _photo = photo;
+        _fichaPhoto = photo is { } box ? TryCrop(capture, box) : null;
+        _pastedPhoto = null;
+        _newCapture = true;
+        Date.Reset(TiReport.Date(DateTimeOffset.Now));
+        NotifyPhoto();
+    }
+
+    public void UseFicha(Ficha ficha)
+    {
+        Action<DerivedText, string> apply = _newCapture ? (text, value) => text.Reset(value) : (text, value) => text.Follow(value);
+        _newCapture = false;
+
+        apply(FirstName, TiReport.FirstName(ficha));
+        apply(LastName, TiReport.LastName(ficha));
+        apply(Id, ficha.Code);
+        apply(Caption, TiReport.Caption(ficha));
+        apply(Observations, TiReport.Observations(ficha));
+
+        _photoLoaded = ficha.PhotoLoaded;
+        NotifyPhoto();
+    }
+
+    /// <summary>Otra foto en lugar de la recortada de la ficha, del portapapeles o de un archivo.</summary>
+    public void UsePhoto(Func<byte[]?> load)
+    {
+        try
+        {
+            if (load() is not { } image)
+            {
+                return;
+            }
+
+            using var stream = new MemoryStream(image, writable: false);
+            var photo = BitmapFrame.Create(stream, BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.OnLoad);
+            photo.Freeze();
+            _pastedPhoto = photo;
+            NotifyPhoto();
+            Tell("Foto cambiada.", StatusKind.Success);
+        }
+        catch (InvalidCaptureException e)
+        {
+            Tell(e.Message, StatusKind.Error);
+        }
+        catch (Exception e) when (e is NotSupportedException or IOException or ArgumentException or ExternalException)
+        {
+            Tell("Esa imagen no se puede usar como foto. Prueba con un PNG o un JPG.", StatusKind.Error);
+        }
+    }
+
+    public void Save(string path)
+    {
+        try
+        {
+            PngImage.Save(_render(this), path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Tell("No he podido guardar el PNG: " + e.Message, StatusKind.Error);
+            return;
+        }
+
+        var missing = Missing();
+        Tell(
+            missing.Length > 0 ? $"PNG guardado, pero le falta {missing}." : "PNG guardado en " + path,
+            missing.Length > 0 ? StatusKind.Warning : StatusKind.Success);
+    }
+
+    private void Copy()
+    {
+        try
+        {
+            PngImage.CopyToClipboard(_render(this));
+        }
+        catch (ExternalException)
+        {
+            Tell("Otra aplicación tiene ocupado el portapapeles. Vuelve a intentarlo.", StatusKind.Error);
+            return;
+        }
+
+        var missing = Missing();
+        Tell(
+            missing.Length > 0
+                ? $"Informe copiado, pero le falta {missing}. Pégalo con Ctrl+V."
+                : "Informe copiado como imagen. Pégalo con Ctrl+V donde lo entregues.",
+            missing.Length > 0 ? StatusKind.Warning : StatusKind.Success);
+    }
+
+    private string Missing()
+    {
+        var missing = new List<string>();
+        AddIfEmpty(Agent, "el agente resolutor");
+        AddIfEmpty(Ticket, "el ticket");
+        AddIfEmpty(Match, "la coincidencia");
+        AddIfEmpty(Id.Value, "el ID");
+
+        return missing.Count switch
+        {
+            0 => "",
+            1 => missing[0],
+            _ => string.Join(", ", missing.Take(missing.Count - 1)) + " y " + missing[missing.Count - 1],
+        };
+
+        void AddIfEmpty(string value, string name)
+        {
+            if (value.Trim().Length == 0)
+            {
+                missing.Add(name);
+            }
+        }
     }
 
     private void Remember(UserSettings changed, string property)
@@ -84,51 +283,34 @@ internal sealed class ReportViewModel : Observable
 
         if (!_settings.Update(_ => changed))
         {
-            _showStatus("No he podido guardar tus datos; se usarán hasta que cierres Tai.", StatusKind.Warning);
+            Tell("No he podido guardar tus datos; se usarán hasta que cierres Tai.", StatusKind.Warning);
         }
 
         Notify(property);
         Notify(nameof(NeedsAgent));
     }
 
-    private void Open()
+    private void Tell(string message, StatusKind kind)
     {
-        var input = new ReportInput(Ticket, Agent, Requester, Match, RolesLink);
-        var link = TiReport.Link(TiReport.DefaultWeb, _currentFicha(), input);
-        var photoCopied = TryCopyPhoto();
-
-        try
-        {
-            Process.Start(new ProcessStartInfo(link.AbsoluteUri) { UseShellExecute = true })?.Dispose();
-        }
-        catch (Win32Exception)
-        {
-            _showStatus("No he podido abrir el navegador. Comprueba que tienes uno predeterminado.", StatusKind.Error);
-            return;
-        }
-
-        _showStatus(
-            photoCopied
-                ? "Informe abierto en el navegador. La foto de la ficha está copiada: pégala en el informe con Ctrl+V."
-                : "Informe abierto en el navegador con los datos de la ficha.",
-            StatusKind.Success);
+        Feedback = message;
+        _showStatus(message, kind);
     }
 
-    private bool TryCopyPhoto()
+    private void NotifyPhoto()
     {
-        if (_capture is null || _photo is not { } photo || !_currentFicha().PhotoLoaded)
-        {
-            return false;
-        }
+        Notify(nameof(Photo));
+        Notify(nameof(HasPhoto));
+    }
 
+    private static BitmapSource? TryCrop(byte[] capture, Box photo)
+    {
         try
         {
-            FacePhoto.CopyToClipboard(FacePhoto.Crop(_capture, photo));
-            return true;
+            return FacePhoto.Crop(capture, photo);
         }
-        catch (Exception e) when (e is ExternalException or NotSupportedException or ArgumentException)
+        catch (Exception e) when (e is NotSupportedException or IOException or ArgumentException)
         {
-            return false;
+            return null;
         }
     }
 }

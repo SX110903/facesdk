@@ -26,6 +26,8 @@
     <KeyBinding Modifiers="Control" Key="NumPad2" Command="{Binding CopyLineCommand}" CommandParameter="2" />
     <KeyBinding Modifiers="Control" Key="NumPad3" Command="{Binding CopyLineCommand}" CommandParameter="3" />
     <KeyBinding Modifiers="Control" Key="NumPad4" Command="{Binding CopyLineCommand}" CommandParameter="4" />
+    <KeyBinding Modifiers="Control" Key="D5" Command="{Binding Report.CopyCommand}" />
+    <KeyBinding Modifiers="Control" Key="NumPad5" Command="{Binding Report.CopyCommand}" />
   </Window.InputBindings>
 
   <Window.Resources>
@@ -370,7 +372,7 @@
 
           <DockPanel Margin="2,12,0,12">
             <TextBlock Text="Informe TI" Style="{StaticResource Seccion}" />
-            <TextBlock Text="Abre fiscalia-documento con la plantilla ya rellena." Style="{StaticResource Subtitulo}"
+            <TextBlock Text="La plantilla de fiscalia-documento, rellena con la ficha." Style="{StaticResource Subtitulo}"
                        FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center" />
           </DockPanel>
 
@@ -430,15 +432,22 @@
               </StackPanel>
 
               <DockPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="5" LastChildFill="True">
-                <Button DockPanel.Dock="Left" Style="{StaticResource BotonPrincipal}" Command="{Binding OpenCommand}">
+                <Button DockPanel.Dock="Left" Style="{StaticResource BotonPrincipal}" Command="{Binding CopyCommand}"
+                        ToolTip="Ctrl+5">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE8C8;" Style="{StaticResource Icono}" Margin="0,0,8,0" />
+                    <TextBlock Text="Copiar informe" />
+                  </StackPanel>
+                </Button>
+                <Button DockPanel.Dock="Left" Style="{StaticResource BotonBase}" Margin="10,0,0,0" Click="OnReportClick">
                   <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE8A7;" Style="{StaticResource Icono}" Margin="0,0,8,0" />
-                    <TextBlock Text="Abrir informe" />
+                    <TextBlock Text="Ver informe" />
                   </StackPanel>
                 </Button>
                 <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12"
                            Style="{StaticResource Subtitulo}"
-                           Text="Nombre, apellido, ID, fecha (UTC) y observaciones van ya puestos. La foto de la ficha se copia para pegarla con Ctrl+V." />
+                           Text="Sale como imagen, lista para pegar con Ctrl+V. En «Ver informe» puedes cambiar cualquier campo o la foto." />
               </DockPanel>
             </Grid>
           </Border>

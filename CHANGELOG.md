@@ -4,6 +4,23 @@ Aquí se apuntan los cambios de cada versión. El formato sigue [Keep a Changelo
 
 ## [Sin publicar]
 
+## [1.1.0] - 2026-12-10
+
+### Añadido
+
+- El Informe TI se rellena y se dibuja dentro de Tai, con la plantilla de fiscalia-documento: Copiar informe lo deja como imagen en el portapapeles y Ver informe lo abre para corregir cualquier campo, cambiar la foto y guardarlo en PNG. Ya no hace falta abrir la web.
+- Ctrl+5 copia el informe.
+- Se recuerda también el departamento del solicitante.
+
+### Cambiado
+
+- La fecha del informe la pone Tai en UTC, como hacía la web.
+- El modo diagnóstico guarda además el informe TI de la captura en un PNG al lado del informe de texto.
+
+### Eliminado
+
+- El botón Abrir informe y el enlace a la web con los datos en el fragmento.
+
 ## [1.0.0] - 2026-12-10
 
 Primera versión.
@@ -29,5 +46,6 @@ Primera versión.
 - `ajustes.json` se lee con un tipo fijo y, ante cualquier error, se usan los valores por defecto.
 - Releases con `SHA256SUMS.txt`, SBOM CycloneDX y atestaciones de GitHub. El ejecutable aún no está firmado.
 
-[Sin publicar]: https://github.com/SX110903/facesdk/compare/v1.0.0...HEAD
+[Sin publicar]: https://github.com/SX110903/facesdk/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/SX110903/facesdk/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/SX110903/facesdk/releases/tag/v1.0.0

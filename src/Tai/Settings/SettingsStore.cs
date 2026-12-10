@@ -1,14 +1,15 @@
 using System.IO;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
+using Tai.Core.Informes;
 using Tai.Core.Roles;
 
 namespace Tai.Settings;
 
 /// <summary>Lo que Tai recuerda entre usos: la plantilla del rol y quién firma los informes.</summary>
-internal sealed record UserSettings(RoleTemplate Template, string Agent, string Requester)
+internal sealed record UserSettings(RoleTemplate Template, string Agent, string Requester, string RequesterDepartment)
 {
-    public static UserSettings Default { get; } = new(RoleTemplate.Default, "", "");
+    public static UserSettings Default { get; } = new(RoleTemplate.Default, "", "", TiReport.RequesterDepartment);
 }
 
 /// <summary>
@@ -39,7 +40,8 @@ internal sealed class SettingsStore(string path)
                 : new UserSettings(
                     new RoleTemplate(stored.Program ?? "", stored.Scope ?? ""),
                     ChatText.Clean(stored.Agent),
-                    ChatText.Clean(stored.Requester));
+                    ChatText.Clean(stored.Requester),
+                    Or(ChatText.Clean(stored.RequesterDepartment), TiReport.RequesterDepartment));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or SerializationException)
         {
@@ -60,6 +62,7 @@ internal sealed class SettingsStore(string path)
                 Scope = settings.Template.Scope,
                 Agent = settings.Agent,
                 Requester = settings.Requester,
+                RequesterDepartment = settings.RequesterDepartment,
             });
             return true;
         }
@@ -70,6 +73,8 @@ internal sealed class SettingsStore(string path)
     }
 
     private static DataContractJsonSerializer Serializer() => new(typeof(StoredSettings));
+
+    private static string Or(string value, string fallback) => value.Length > 0 ? value : fallback;
 
     [DataContract]
     private sealed class StoredSettings
@@ -85,5 +90,8 @@ internal sealed class SettingsStore(string path)
 
         [DataMember(Name = "solicitante")]
         public string? Requester { get; set; }
+
+        [DataMember(Name = "departamentoSolicitante")]
+        public string? RequesterDepartment { get; set; }
     }
 }

@@ -27,6 +27,7 @@
   <ItemGroup>
     <Resource Include="Recursos\tai.ico" />
     <Resource Include="Recursos\tai.png" />
+    <Resource Include="Recursos\sello.png" />
   </ItemGroup>
 
 </Project>

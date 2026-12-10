@@ -11,7 +11,7 @@ Dentro de `Tai.Core` hay tres carpetas:
 - `Ocr/`: `OcrPage`, `OcrWord` y `Box` (lo que devuelve un motor de OCR, reducido a palabras con su rectángulo), `ITextRecognizer`, y las piezas internas `PhraseGrouper` y `TextKey`.
 - `Fichas/`: `Ficha`, `FichaReader`, `FichaReading`, `CaptureReader`, `RowStitcher` y `OcrValues`.
 - `Roles/`: `RoleGenerator`, `RoleTemplate`, `RoleLine` y `ChatText`.
-- `Informes/`: `TiReport`, que convierte la ficha en el enlace al informe TI de fiscalia-documento.
+- `Informes/`: `TiReport`, los textos del informe TI que salen de la ficha y los valores de partida de la plantilla.
 
 Y dentro de `Tai`:
 
@@ -103,8 +103,8 @@ Menos código ajeno que vigilar, una descarga pequeña y nada que actualizar en 
 
 La ventana sigue MVVM con lo que ya trae WPF (`INotifyPropertyChanged`, `ICommand` y bindings) y un par de clases base propias de pocas líneas. Un framework como CommunityToolkit.Mvvm ahorraría algo de código repetido, pero sería una dependencia más dentro del zip para una sola ventana, y va en contra de la decisión 3.
 
-### 5. El informe TI se rellena en la web, no en Tai
+### 5. El informe TI se dibuja en Tai con la plantilla de la web
 
-La plantilla del informe ya existe en fiscalia-documento, con su impresión, su PNG y su JSON. Copiarla dentro de Tai daría dos versiones que acabarían distintas. Tai solo arma el enlace: los campos van en JSON, en base64url, detrás de `#tai=`. La web lo lee al cargar (`lib/tai.ts`), acepta solo los campos de texto conocidos con un largo máximo, empieza un informe nuevo con ellos y quita el fragmento de la dirección.
+La primera versión abría fiscalia-documento con los datos en el enlace, pero obligaba a pasar por el navegador y a pegar la foto a mano. Ahora la plantilla está en `Informes/ReportPage.xaml`, con los mismos campos, colores y valores de partida que `TiFacialTemplate.tsx` en la web; si uno cambia hay que cambiar el otro. Los textos que salen de la ficha (`TiReport` en el núcleo) son `DerivedText`: siguen a la ficha hasta que el usuario los toca, y una captura nueva los repone.
 
-La foto no cabe en una dirección, así que va por el portapapeles: Tai recorta la foto de la ficha (la posición aproximada la da `FichaReader` y se ajusta mirando los píxeles) y la web la recoge con Ctrl+V.
+La misma página sirve para la ventana del informe y para la imagen: `ReportImage` la mide fuera de pantalla y la pinta en un `RenderTargetBitmap` al doble de resolución, con `IsExport` para que no salgan las pistas de los campos vacíos. La foto de la ficha se recorta con la posición aproximada que da `FichaReader`, ajustada mirando los píxeles (`FacePhoto`).

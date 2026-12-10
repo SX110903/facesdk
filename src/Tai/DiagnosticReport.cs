@@ -7,15 +7,19 @@ using System.Text;
 using Microsoft.Win32;
 using Tai.Core.Fichas;
 using Tai.Core.Roles;
+using Tai.Informes;
 using Tai.Input;
 using Tai.Ocr;
+using Tai.Settings;
+using Tai.ViewModels;
 
 namespace Tai;
 
 /// <summary>
 /// <c>Tai.exe --diagnostico informe.txt [captura.png]</c>. Escribe en un archivo lo necesario
-/// para reportar un fallo y, si se le da una captura, lo que lee de ella. En CI sirve de
-/// prueba de humo: si termina con 0, la ventana y el OCR se han podido cargar.
+/// para reportar un fallo y, si se le da una captura, lo que lee de ella y el informe TI que
+/// saldría, en un PNG al lado. En CI sirve de prueba de humo: si termina con 0, la ventana, el
+/// OCR y el dibujo del informe se han podido cargar.
 /// </summary>
 internal static class DiagnosticReport
 {
@@ -41,7 +45,7 @@ internal static class DiagnosticReport
 
             if (imagePath is not null)
             {
-                ReadSample(imagePath, report);
+                ReadSample(imagePath, Path.ChangeExtension(reportPath, ".png"), report);
             }
         }
         catch (Exception e)
@@ -55,7 +59,7 @@ internal static class DiagnosticReport
         return exitCode;
     }
 
-    private static void ReadSample(string imagePath, StringBuilder report)
+    private static void ReadSample(string imagePath, string reportImagePath, StringBuilder report)
     {
         var ocr = new WindowsOcr();
         report.AppendLine($"Idioma usado: {ocr.LanguageName}");
@@ -80,6 +84,16 @@ internal static class DiagnosticReport
         {
             report.AppendLine(line.ChatMessage);
         }
+
+        // Ajustes aparte para no tocar los del usuario: el informe sale sin agente ni solicitante.
+        var settings = new SettingsSession(new SettingsStore(Path.Combine(Path.GetTempPath(), "Tai", "diagnostico.json")));
+        var tiReport = new ReportViewModel(settings, ReportImage.Render, (_, _) => { });
+        tiReport.UseCapture(image, reading.Photo);
+        tiReport.UseFicha(reading.Ficha);
+
+        var rendered = ReportImage.Render(tiReport);
+        PngImage.Save(rendered, reportImagePath);
+        report.AppendLine($"Informe TI: {Path.GetFileName(reportImagePath)} ({rendered.PixelWidth} x {rendered.PixelHeight} px)");
     }
 
     private static string WindowsVersion()

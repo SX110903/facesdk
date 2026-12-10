@@ -64,13 +64,13 @@ El nombre del programa (FaceSDK) y el alcance de la búsqueda (estatal) se puede
 
 ### Informe TI
 
-Debajo de los mensajes está el Informe Técnico TI de reconocimiento facial de [fiscalia-documento](https://fiscalia-documento.vercel.app/). Tai lo rellena con lo que ya sabe para que escribas lo mínimo:
+Debajo de los mensajes está el Informe Técnico TI de reconocimiento facial, con la misma plantilla que [fiscalia-documento](https://fiscalia-documento.vercel.app/). Tai lo rellena con lo que ya sabe para que escribas lo mínimo:
 
-- Lo pone Tai: nombre, apellido, ID, fecha (en UTC, la pone la web) y unas observaciones con los datos de la ficha. La foto de la ficha se recorta y se copia al abrir el informe: en la web basta con Ctrl+V.
+- Lo pone Tai: nombre, apellido, ID, fecha (en UTC), la foto recortada de la ficha, su pie y unas observaciones con los datos de la ficha. Si corriges un dato de la ficha, el informe se actualiza.
 - Se escribe una vez y se recuerda: agente resolutor y solicitante, como «Nombre [placa]». La primera vez, el campo del agente sale resaltado.
 - Se escribe en cada caso: ticket, coincidencia (%) y, si quieres, el enlace de los roles.
 
-El botón Abrir informe abre la web en el navegador con todo eso puesto. Los datos van en el fragmento de la dirección (lo que hay detrás de `#`), que el navegador no envía al servidor.
+Copiar informe (Ctrl+5) deja el informe como imagen en el portapapeles, listo para pegar con Ctrl+V donde lo entregues. Ver informe lo abre en una ventana donde se puede cambiar cualquier campo escribiendo encima, poner otra foto (pégala con Ctrl+V o arrástrala) y guardarlo como PNG.
 
 ## Requisitos
 

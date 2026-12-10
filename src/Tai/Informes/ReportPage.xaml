@@ -1,0 +1,407 @@
+<UserControl x:Class="Tai.Informes.ReportPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Tai.Informes"
+             FontFamily="Segoe UI"
+             UseLayoutRounding="True"
+             TextOptions.TextFormattingMode="Ideal">
+
+  <!-- Los colores, tamaños y textos son los de la plantilla TI de fiscalia-documento. -->
+  <UserControl.Resources>
+    <SolidColorBrush x:Key="Granate" Color="#8B0000" />
+    <SolidColorBrush x:Key="GranateTexto" Color="#B38B0000" />
+    <SolidColorBrush x:Key="GranateSuave" Color="#998B0000" />
+    <SolidColorBrush x:Key="GranateMarco" Color="#668B0000" />
+    <SolidColorBrush x:Key="GranatePista" Color="#4D8B0000" />
+    <SolidColorBrush x:Key="Dorado" Color="#D4AF37" />
+    <SolidColorBrush x:Key="Filete" Color="#99D4AF37" />
+    <SolidColorBrush x:Key="FileteSuave" Color="#66D4AF37" />
+    <SolidColorBrush x:Key="Crema" Color="#26F5F5DC" />
+    <BooleanToVisibilityConverter x:Key="SiVisible" />
+
+    <Style x:Key="Barra" TargetType="Border">
+      <Setter Property="Background" Value="{StaticResource Granate}" />
+      <Setter Property="Padding" Value="16,8" />
+    </Style>
+
+    <Style x:Key="TextoBarra" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="Rejilla" TargetType="Border">
+      <Setter Property="BorderBrush" Value="{StaticResource Filete}" />
+      <Setter Property="BorderThickness" Value="1,1,0,0" />
+    </Style>
+
+    <Style x:Key="Etiqueta" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource Granate}" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+
+    <!-- Etiqueta y valor en la misma celda, con su filete a la derecha y abajo. -->
+    <Style x:Key="Campo" TargetType="HeaderedContentControl">
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="HeaderedContentControl">
+            <Border BorderBrush="{StaticResource Filete}" BorderThickness="0,0,1,1"
+                    Background="{StaticResource Crema}" Padding="12,6">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Left" Text="{TemplateBinding Header}" Style="{StaticResource Etiqueta}"
+                           Margin="0,3,8,0" VerticalAlignment="Top" />
+                <ContentPresenter />
+              </DockPanel>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Se escribe sobre el propio documento. La pista de los campos vacíos no sale en la imagen. -->
+    <Style x:Key="Valor" TargetType="TextBox">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Foreground" Value="{StaticResource Granate}" />
+      <Setter Property="CaretBrush" Value="{StaticResource Granate}" />
+      <Setter Property="SelectionBrush" Value="{StaticResource Dorado}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="Fondo" Background="{TemplateBinding Background}" CornerRadius="2">
+              <Grid>
+                <TextBlock x:Name="Pista" Text="{TemplateBinding Tag}" Foreground="{StaticResource GranatePista}"
+                           FontStyle="Italic" TextWrapping="Wrap" Visibility="Collapsed" Margin="2,0">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsExport, RelativeSource={RelativeSource AncestorType=local:ReportPage}}"
+                                     Value="True">
+                          <Setter Property="Opacity" Value="0" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+                <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                              HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="Text" Value="">
+                <Setter TargetName="Pista" Property="Visibility" Value="Visible" />
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Fondo" Property="Background" Value="#0F8B0000" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Fondo" Property="Background" Value="#1A8B0000" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Rombo" TargetType="Rectangle">
+      <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+      <Setter Property="RenderTransform">
+        <Setter.Value>
+          <RotateTransform Angle="45" />
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Filo" TargetType="Rectangle">
+      <Setter Property="Height" Value="1" />
+      <Setter Property="Fill" Value="{StaticResource Filete}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Resources>
+
+  <Border Width="794" Background="White" BorderBrush="#4DD4AF37" BorderThickness="1">
+    <StackPanel Margin="40">
+
+      <!-- Membrete -->
+      <Border BorderBrush="{StaticResource Granate}" BorderThickness="0,0,0,2" Padding="0,0,0,16">
+        <StackPanel Orientation="Horizontal">
+          <Image Source="/Recursos/sello.png" Width="64" Height="64" RenderOptions.BitmapScalingMode="HighQuality" />
+          <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="FISCALÍA DEL DISTRITO" FontSize="18" FontWeight="Bold" Foreground="{StaticResource Granate}" />
+            <TextBlock Text="CONDADO DE LOS SANTOS" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Granate}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Text="INFORME TÉCNICO TI — RECONOCIMIENTO FACIAL" Margin="0,40,0,16" HorizontalAlignment="Center"
+                 FontSize="18" FontWeight="Bold" Foreground="{StaticResource Granate}" />
+
+      <!-- Unidad, ticket y fecha -->
+      <Border Style="{StaticResource Barra}">
+        <StackPanel>
+          <TextBlock Text="UNIDAD DE TECNOLOGÍA E INNOVACIÓN" Style="{StaticResource TextoBarra}" />
+          <TextBlock Text="RECONOCIMIENTO FACIAL · SAN ANDREAS DEPARTMENT OF JUSTICE" FontSize="10"
+                     Foreground="#E6FFFFFF" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Rejilla}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <HeaderedContentControl Grid.Column="0" Style="{StaticResource Campo}" Header="TICKET:">
+            <TextBox Style="{StaticResource Valor}" Tag="Ej: Extraordinario / 0147"
+                     Text="{Binding Ticket, UpdateSourceTrigger=PropertyChanged}" />
+          </HeaderedContentControl>
+          <HeaderedContentControl Grid.Column="1" Style="{StaticResource Campo}" Header="FECHA:">
+            <TextBox Style="{StaticResource Valor}" Tag="DD/MM/AAAA (UTC)"
+                     Text="{Binding Date.Value, UpdateSourceTrigger=PropertyChanged}" />
+          </HeaderedContentControl>
+        </Grid>
+      </Border>
+
+      <!-- I. Información de la solicitud -->
+      <Border Style="{StaticResource Barra}" Margin="0,16,0,0">
+        <TextBlock Text="INFORMACIÓN DE LA SOLICITUD" Style="{StaticResource TextoBarra}" />
+      </Border>
+      <Border Style="{StaticResource Rejilla}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <HeaderedContentControl Grid.Row="0" Grid.Column="0" Style="{StaticResource Campo}" Header="AGENTE RESOLUTOR:">
+            <TextBox Style="{StaticResource Valor}" Tag="Nombre [placa]"
+                     Text="{Binding Agent, UpdateSourceTrigger=LostFocus}" />
+          </HeaderedContentControl>
+          <HeaderedContentControl Grid.Row="0" Grid.Column="1" Style="{StaticResource Campo}" Header="DEPARTAMENTO:">
+            <TextBox Style="{StaticResource Valor}" Text="{Binding ResolverDepartment, UpdateSourceTrigger=PropertyChanged}" />
+          </HeaderedContentControl>
+          <HeaderedContentControl Grid.Row="1" Grid.Column="0" Style="{StaticResource Campo}" Header="SOLICITANTE:">
+            <TextBox Style="{StaticResource Valor}" Tag="Nombre [placa]"
+                     Text="{Binding Requester, UpdateSourceTrigger=LostFocus}" />
+          </HeaderedContentControl>
+          <HeaderedContentControl Grid.Row="1" Grid.Column="1" Style="{StaticResource Campo}" Header="DEPARTAMENTO:">
+            <TextBox Style="{StaticResource Valor}" Text="{Binding RequesterDepartment, UpdateSourceTrigger=LostFocus}" />
+          </HeaderedContentControl>
+          <HeaderedContentControl Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Campo}" Header="INVESTIGACIÓN RELACIONADA:">
+            <TextBox Style="{StaticResource Valor}" Text="{Binding RelatedInvestigation, UpdateSourceTrigger=PropertyChanged}" />
+          </HeaderedContentControl>
+          <HeaderedContentControl Grid.Row="3" Grid.ColumnSpan="2" Style="{StaticResource Campo}" Header="MOTIVO DE SOLICITUD:">
+            <TextBox Style="{StaticResource Valor}" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" />
+          </HeaderedContentControl>
+        </Grid>
+      </Border>
+
+      <!-- II. Información del estudio -->
+      <Border Style="{StaticResource Barra}" Margin="0,16,0,0">
+        <TextBlock Text="INFORMACIÓN DEL ESTUDIO" Style="{StaticResource TextoBarra}" />
+      </Border>
+      <Border Style="{StaticResource Rejilla}">
+        <StackPanel>
+          <HeaderedContentControl Style="{StaticResource Campo}" Header="ESTUDIO:">
+            <TextBox Style="{StaticResource Valor}" Text="{Binding Study, UpdateSourceTrigger=PropertyChanged}" />
+          </HeaderedContentControl>
+          <HeaderedContentControl Style="{StaticResource Campo}" Header="LUGAR DE ESTUDIO:">
+            <TextBox Style="{StaticResource Valor}" Text="{Binding StudyPlace, UpdateSourceTrigger=PropertyChanged}" />
+          </HeaderedContentControl>
+          <HeaderedContentControl Style="{StaticResource Campo}" Header="RECURSOS UTILIZADOS:">
+            <TextBox Style="{StaticResource Valor}" Text="{Binding Resources, UpdateSourceTrigger=PropertyChanged}" />
+          </HeaderedContentControl>
+        </StackPanel>
+      </Border>
+
+      <!-- III. Resultado del estudio -->
+      <Border Style="{StaticResource Barra}" Margin="0,16,0,0">
+        <TextBlock Text="RESULTADO DEL ESTUDIO" Style="{StaticResource TextoBarra}" />
+      </Border>
+      <Border Background="#40D4AF37" BorderBrush="{StaticResource Filete}" BorderThickness="0,1" Padding="16,6">
+        <WrapPanel HorizontalAlignment="Center">
+          <TextBlock Text="ROLES HECHOS — ENLACE:" Margin="0,1,8,0" FontSize="12" FontWeight="Bold"
+                     Foreground="{StaticResource Granate}" />
+          <TextBox Style="{StaticResource Valor}" FontSize="12" MaxWidth="480" Tag="—"
+                   Text="{Binding RolesLink, UpdateSourceTrigger=PropertyChanged}" />
+        </WrapPanel>
+      </Border>
+
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Style="{StaticResource Rejilla}">
+          <StackPanel>
+            <HeaderedContentControl Style="{StaticResource Campo}" Header="NOMBRE:">
+              <TextBox Style="{StaticResource Valor}" Tag="Ej: David"
+                       Text="{Binding FirstName.Value, UpdateSourceTrigger=PropertyChanged}" />
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource Campo}" Header="APELLIDO:">
+              <TextBox Style="{StaticResource Valor}" Tag="Ej: Weaver"
+                       Text="{Binding LastName.Value, UpdateSourceTrigger=PropertyChanged}" />
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource Campo}" Header="ID:">
+              <TextBox Style="{StaticResource Valor}" FontFamily="Consolas" Tag="Ej: #CVQK"
+                       Text="{Binding Id.Value, UpdateSourceTrigger=PropertyChanged}" />
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource Campo}" Header="COINCIDENCIA (%):">
+              <TextBox Style="{StaticResource Valor}" Tag="0 - 100"
+                       Text="{Binding Match, UpdateSourceTrigger=PropertyChanged}" />
+            </HeaderedContentControl>
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="1" BorderBrush="{StaticResource Filete}" BorderThickness="1"
+                Background="{StaticResource Crema}" Padding="12">
+          <Grid>
+            <StackPanel Visibility="{Binding HasPhoto, Converter={StaticResource SiVisible}}">
+              <Border HorizontalAlignment="Center" BorderBrush="{StaticResource GranateMarco}" BorderThickness="2"
+                      Background="Black">
+                <Image Source="{Binding Photo}" MaxHeight="288" Stretch="Uniform"
+                       RenderOptions.BitmapScalingMode="HighQuality" />
+              </Border>
+              <TextBox Style="{StaticResource Valor}" Margin="0,8,0,0" FontSize="11" Foreground="{StaticResource GranateTexto}"
+                       TextAlignment="Center" HorizontalAlignment="Stretch" Tag="Pie de foto"
+                       Text="{Binding Caption.Value, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                       TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource GranatePista}"
+                       Text="Sin foto. Pega una con Ctrl+V o arrástrala a esta ventana.">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                  <Style.Triggers>
+                    <MultiDataTrigger>
+                      <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding HasPhoto}" Value="False" />
+                        <Condition Binding="{Binding IsExport, RelativeSource={RelativeSource AncestorType=local:ReportPage}}"
+                                   Value="False" />
+                      </MultiDataTrigger.Conditions>
+                      <Setter Property="Visibility" Value="Visible" />
+                    </MultiDataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <!-- IV. Observaciones -->
+      <Border Style="{StaticResource Barra}" Margin="0,16,0,0">
+        <TextBlock Text="OBSERVACIONES DEL ANALISTA" Style="{StaticResource TextoBarra}" />
+      </Border>
+      <Border Style="{StaticResource Rejilla}">
+        <Border BorderBrush="{StaticResource Filete}" BorderThickness="0,0,1,1" Background="{StaticResource Crema}"
+                Padding="12,8">
+          <StackPanel>
+            <TextBlock Text="NOTAS / CORROBORACIÓN:" Style="{StaticResource Etiqueta}" Margin="0,0,0,4" />
+            <TextBox Style="{StaticResource Valor}" AcceptsReturn="True" MinHeight="60"
+                     Tag="El reconocimiento facial no constituye prueba autónoma: consigna los elementos que corroboran la identificación…"
+                     Text="{Binding Observations.Value, UpdateSourceTrigger=PropertyChanged}" />
+          </StackPanel>
+        </Border>
+      </Border>
+
+      <!-- Firma del agente resolutor -->
+      <Grid Margin="0,32,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Rectangle Grid.Column="0" Style="{StaticResource Filo}" />
+        <Rectangle Grid.Column="1" Style="{StaticResource Rombo}" Width="8" Height="8" Margin="12,0"
+                   Stroke="{StaticResource Filete}" StrokeThickness="1" />
+        <Rectangle Grid.Column="2" Style="{StaticResource Filo}" />
+      </Grid>
+
+      <StackPanel Width="320" Margin="0,40,0,0" HorizontalAlignment="Center">
+        <Grid Height="96">
+          <Viewbox HorizontalAlignment="Center" VerticalAlignment="Center" StretchDirection="DownOnly">
+            <TextBlock Text="{Binding Agent}" FontFamily="Segoe Script" FontSize="34" Foreground="{StaticResource Granate}" />
+          </Viewbox>
+          <TextBlock Text="Pendiente de firma" HorizontalAlignment="Center" VerticalAlignment="Center"
+                     FontSize="10" FontStyle="Italic" Foreground="{StaticResource GranatePista}">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding Agent}" Value="">
+                    <Setter Property="Visibility" Value="Visible" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+        </Grid>
+        <Grid Margin="0,4,0,12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="12" />
+          </Grid.ColumnDefinitions>
+          <Rectangle Grid.Column="0" Height="1" Fill="{StaticResource Dorado}" VerticalAlignment="Center" />
+          <Rectangle Grid.Column="1" Height="2">
+            <Rectangle.Style>
+              <Style TargetType="Rectangle">
+                <Setter Property="Fill" Value="{StaticResource Granate}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding Agent}" Value="">
+                    <Setter Property="Fill" Value="{StaticResource GranateMarco}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Rectangle.Style>
+          </Rectangle>
+          <Rectangle Grid.Column="2" Height="1" Fill="{StaticResource Dorado}" VerticalAlignment="Center" />
+        </Grid>
+        <TextBlock Text="AGENTE RESOLUTOR — TI" HorizontalAlignment="Center" Style="{StaticResource Etiqueta}" />
+        <TextBlock Text="{Binding Agent}" HorizontalAlignment="Center" Margin="0,4,0,0" FontSize="12" FontWeight="Medium"
+                   Foreground="{StaticResource GranateSuave}" />
+      </StackPanel>
+      <Grid Margin="0,32,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Rectangle Grid.Column="0" Style="{StaticResource Filo}" Fill="{StaticResource FileteSuave}" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0">
+          <Rectangle Style="{StaticResource Rombo}" Width="6" Height="6" Fill="{StaticResource FileteSuave}" />
+          <Rectangle Style="{StaticResource Rombo}" Width="6" Height="6" Margin="4,0" Fill="#4D8B0000" />
+          <Rectangle Style="{StaticResource Rombo}" Width="6" Height="6" Fill="{StaticResource FileteSuave}" />
+        </StackPanel>
+        <Rectangle Grid.Column="2" Style="{StaticResource Filo}" Fill="{StaticResource FileteSuave}" />
+      </Grid>
+
+      <!-- Pie de confidencialidad -->
+      <Border Margin="0,24,0,0" Padding="0,16,0,0" BorderBrush="{StaticResource Granate}" BorderThickness="0,2,0,0">
+        <StackPanel>
+          <TextBlock MaxWidth="672" TextAlignment="Center" TextWrapping="Wrap" FontSize="10" LineHeight="16"
+                     FontStyle="Italic" Foreground="{StaticResource GranateTexto}"
+                     Text="La información contenida en el presente informe es de carácter estrictamente confidencial y de uso exclusivo de la Unidad de Tecnología e Innovación (TI) del San Andreas Department of Justice. Su divulgación o uso indebido podría comprometer una investigación en curso o la seguridad de las personas mencionadas en este documento." />
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
+            <TextBlock Text="SAN ANDREAS DEPARTMENT OF JUSTICE" FontSize="9" FontWeight="Bold" Foreground="#808B0000" />
+            <Rectangle Style="{StaticResource Rombo}" Width="4" Height="4" Margin="8,0" Fill="{StaticResource Dorado}" />
+            <TextBlock Text="UNIDAD DE TECNOLOGÍA E INNOVACIÓN" FontSize="9" FontWeight="Bold" Foreground="#808B0000" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </Border>
+</UserControl>

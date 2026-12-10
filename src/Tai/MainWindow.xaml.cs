@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
+using Tai.Informes;
 using Tai.Input;
 using Tai.Interop;
 using Tai.ViewModels;
@@ -15,6 +16,7 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
     private ClipboardWatcher? _clipboard;
+    private ReportWindow? _report;
 
     internal MainWindow(MainViewModel viewModel)
     {
@@ -61,6 +63,18 @@ public partial class MainWindow : Window
         {
             WindowState = WindowState.Minimized;
         }
+    }
+
+    private void OnReportClick(object sender, RoutedEventArgs e)
+    {
+        if (_report is null)
+        {
+            _report = new ReportWindow(_viewModel.Report) { Owner = this };
+            _report.Closed += (_, _) => _report = null;
+            _report.Show();
+        }
+
+        _report.Activate();
     }
 
     private async void OnOpenClick(object sender, RoutedEventArgs e)
