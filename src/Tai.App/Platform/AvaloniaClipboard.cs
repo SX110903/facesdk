@@ -43,7 +43,7 @@ internal sealed class AvaloniaClipboard(TopLevel owner) : IClipboardAccess
             using (bitmap)
             {
                 CaptureSource.CheckSize(bitmap.PixelSize.Width, bitmap.PixelSize.Height);
-                return PixelImage.From(bitmap).MakeOpaque().ToPng();
+                return PixelImage.From(bitmap).ToOpaquePng();
             }
         }
 

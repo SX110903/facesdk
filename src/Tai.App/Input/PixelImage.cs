@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using SkiaSharp;
 
 namespace Tai.App.Input;
 
@@ -10,6 +11,10 @@ internal sealed class PixelImage
 {
     private const int BytesPerPixel = 4;
     private static readonly Vector ScreenDpi = new(96, 96);
+
+    // Un solo filtro y la compresión más rápida. Con el PNG de fábrica de Skia, pasar una captura
+    // pegada al lector tardaba unos 80 ms; así son 10, pesa un 10 % más y se decodifica antes.
+    private static readonly SKPngEncoderOptions QuickPng = new(SKPngEncoderFilterFlags.Sub, zLibLevel: 1);
 
     private readonly byte[] _bgra;
 
@@ -67,20 +72,6 @@ internal sealed class PixelImage
         return new PixelImage(bgra, rect.Width, rect.Height);
     }
 
-    /// <summary>
-    /// Algunos programas dejan el canal alfa a cero en el bitmap del portapapeles y la imagen
-    /// saldría negra. Una captura de pantalla nunca es transparente, así que se da por opaca.
-    /// </summary>
-    public PixelImage MakeOpaque()
-    {
-        for (var i = 3; i < _bgra.Length; i += BytesPerPixel)
-        {
-            _bgra[i] = 255;
-        }
-
-        return this;
-    }
-
     public Bitmap ToBitmap()
     {
         var bitmap = new WriteableBitmap(new PixelSize(Width, Height), ScreenDpi, PixelFormats.Bgra8888, AlphaFormat.Unpremul);
@@ -94,12 +85,26 @@ internal sealed class PixelImage
         return bitmap;
     }
 
-    public byte[] ToPng()
+    /// <summary>
+    /// La imagen en PNG y sin transparencia, que es como la recibe el lector. Algunos programas
+    /// dejan el canal alfa a cero en el bitmap del portapapeles y la imagen saldría negra; una
+    /// captura de pantalla nunca es transparente, así que el alfa ni se mira. El PNG solo sirve
+    /// para llevarla en memoria: se comprime lo justo.
+    /// </summary>
+    public byte[] ToOpaquePng()
     {
-        using var bitmap = ToBitmap();
-        using var png = new MemoryStream();
-        bitmap.Save(png);
-        return png.ToArray();
+        var handle = GCHandle.Alloc(_bgra, GCHandleType.Pinned);
+        try
+        {
+            var info = new SKImageInfo(Width, Height, SKColorType.Bgra8888, SKAlphaType.Opaque);
+            using var pixels = new SKPixmap(info, handle.AddrOfPinnedObject(), Width * BytesPerPixel);
+            using var png = pixels.Encode(QuickPng) ?? throw new InvalidCaptureException("Esa imagen no se puede leer. Prueba con una captura en PNG o JPG.");
+            return png.ToArray();
+        }
+        finally
+        {
+            handle.Free();
+        }
     }
 
     private static PixelImage Transcoded(Bitmap bitmap)

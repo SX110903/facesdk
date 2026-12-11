@@ -32,6 +32,10 @@
   <Target Name="DropForeignFiles" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+      <!-- Tai dibuja por software en Windows. ANGLE solo se usa con el renderizado por GPU. -->
+      <UnusedAngleLibrary Include="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'av_libglesv2.dll'" />
+      <ResolvedFileToPublish Remove="@(UnusedAngleLibrary)" />
+      <NativeCopyLocalItems Remove="@(UnusedAngleLibrary)" />
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'tesseract.dll' and '$(RuntimeIdentifier)' != 'win-x64'" />
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'libtesseract.so' and '$(RuntimeIdentifier)' != 'linux-x64'" />
     </ItemGroup>

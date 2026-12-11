@@ -36,7 +36,7 @@ internal static partial class NativeMethods
 
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     public static partial int TessBaseAPIInit5(
-        TesseractHandle handle, byte[] data, int dataSize, string language, int mode,
+        TesseractHandle handle, ReadOnlySpan<byte> data, int dataSize, string language, int mode,
         IntPtr configs, int configsSize, IntPtr varsVec, IntPtr varsValues, nuint varsVecSize, int setOnlyNonDebugParams);
 
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
