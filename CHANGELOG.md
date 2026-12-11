@@ -4,6 +4,20 @@ Aquí se apuntan los cambios de cada versión. El formato sigue [Keep a Changelo
 
 ## [Sin publicar]
 
+## [2.1.0] - 2026-12-11
+
+### Añadido
+
+- Solicitud de Orden de Busca y Captura con la plantilla de Fiscalía, edición sobre la hoja, firma del fiscal y resolución reservada al tribunal. El buscador incluye los 153 artículos del Código Penal del servidor.
+- «Guardar los dos PDF…» reúne los datos pendientes y guarda el Informe TI y la solicitud en la carpeta elegida. Tai avisa si los documentos difieren en el nombre o el código, o si el reconocimiento facial es la única prueba.
+- «Añadir observaciones» incorpora un párrafo del analista al Informe TI y conserva las notas automáticas de la ficha.
+- «Nuevo documento» (Ctrl+N) abre otro caso, conserva los datos habituales y pregunta si queda trabajo pendiente.
+
+### Cambiado
+
+- La lectura OCR amplía solo las zonas necesarias en la segunda pasada. Pegar capturas y escribir el PDF requiere menos conversiones de imagen.
+- La publicación de Windows ocupa 5,4 MB menos al omitir la biblioteca gráfica ANGLE.
+
 ## [2.0.2] - 2026-12-11
 
 ### Añadido
@@ -95,7 +109,10 @@ Primera versión.
 - `ajustes.json` se lee con un tipo fijo y, ante cualquier error, se usan los valores por defecto.
 - Releases con `SHA256SUMS.txt`, SBOM CycloneDX y atestaciones de GitHub. El ejecutable aún no está firmado.
 
-[Sin publicar]: https://github.com/SX110903/facesdk/compare/v2.0.0...HEAD
+[Sin publicar]: https://github.com/SX110903/facesdk/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/SX110903/facesdk/compare/v2.0.2...v2.1.0
+[2.0.2]: https://github.com/SX110903/facesdk/compare/v2.0.1...v2.0.2
+[2.0.1]: https://github.com/SX110903/facesdk/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/SX110903/facesdk/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/SX110903/facesdk/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/SX110903/facesdk/releases/tag/v1.0.0

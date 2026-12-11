@@ -70,20 +70,20 @@ internal static class Program
         Directory.CreateDirectory(scratch);
         try
         {
+            Application.Current!.RequestedThemeVariant = ThemeVariant.Light;
             await CaptureStartAsync(Path.Combine(scratch, "nuevo.json"), Path.Combine(output, "tai-inicio.png")).ConfigureAwait(true);
 
             var settingsPath = Path.Combine(scratch, "ajustes.json");
             new SettingsStore(settingsPath).Save(UserSettings.Default with { Agent = "Ana Ruiz [1234]", Requester = "Luis Vega" });
 
-            Application.Current!.RequestedThemeVariant = ThemeVariant.Light;
-            await CaptureReadAsync(settingsPath, sample, Path.Combine(output, "tai-ficha.png"), Path.Combine(output, "ventana-informe.png"), Path.Combine(output, "informe-ti.png")).ConfigureAwait(true);
+            await CaptureReadAsync(settingsPath, sample, output, dark: false).ConfigureAwait(true);
             await CaptureReportDataAsync(settingsPath, sample, Path.Combine(output, "datos-informe.png")).ConfigureAwait(true);
-            await CaptureWarrantAsync(settingsPath, sample, Path.Combine(output, "tai-solicitud.png"), Path.Combine(output, "datos-documentos.png"), Path.Combine(output, "ventana-solicitud.png")).ConfigureAwait(true);
+            await CaptureWarrantAsync(settingsPath, sample, output, dark: false).ConfigureAwait(true);
             await CaptureFinishedAsync(settingsPath, sample, Path.Combine(output, "tai-terminado.png"), Path.Combine(output, "pregunta.png")).ConfigureAwait(true);
 
             Application.Current.RequestedThemeVariant = ThemeVariant.Dark;
-            await CaptureReadAsync(settingsPath, sample, Path.Combine(output, "tai-oscuro.png"), reportWindowPath: null, reportImagePath: null).ConfigureAwait(true);
-            await CaptureWarrantAsync(settingsPath, sample, Path.Combine(output, "tai-solicitud-oscuro.png"), dialogPath: null, requestWindowPath: null, corroborated: false).ConfigureAwait(true);
+            await CaptureReadAsync(settingsPath, sample, output, dark: true).ConfigureAwait(true);
+            await CaptureWarrantAsync(settingsPath, sample, output, dark: true).ConfigureAwait(true);
             return 0;
         }
         finally
@@ -101,39 +101,49 @@ internal static class Program
         window.Close();
     }
 
-    private static async Task CaptureReadAsync(string settingsPath, string sample, string imagePath, string? reportWindowPath, string? reportImagePath)
+    private static async Task CaptureReadAsync(string settingsPath, string sample, string output, bool dark)
     {
         var window = new MainWindow(new ReadingEngine(() => new SampleRecognizer(Dario)), new SettingsSession(new SettingsStore(settingsPath)));
         window.Show();
 
         var main = window.ViewModel;
         await main.LoadFileAsync(sample).ConfigureAwait(true);
-        main.Report.Ticket = "4821";
-        main.Report.Match = "97 %";
+        FillReport(main.Report);
         await main.Lines[0].CopyAsync().ConfigureAwait(true);
-        await SaveAsync(window, imagePath).ConfigureAwait(true);
+        await SaveAsync(window, Path.Combine(output, dark ? "tai-oscuro.png" : "tai-ficha.png")).ConfigureAwait(true);
+        window.Columna.ScrollToEnd();
+        await SaveAsync(window, Path.Combine(output, dark ? "tarjeta-informe-oscuro.png" : "tarjeta-informe.png")).ConfigureAwait(true);
 
-        if (reportWindowPath is not null)
+        if (!dark)
         {
             var report = new DocumentWindow(main.Report, new NoClipboard());
             report.Show();
-            await SaveAsync(report, reportWindowPath).ConfigureAwait(true);
+            await SaveAsync(report, Path.Combine(output, "ventana-informe.png")).ConfigureAwait(true);
             report.Close();
-        }
-
-        if (reportImagePath is not null)
-        {
-            // La imagen que se copia o se guarda, a tamaño de pantalla para la documentación.
-            using var full = DocumentImage.Render(main.Report);
-            using var png = new MemoryStream();
-            full.Save(png);
-            png.Position = 0;
-            using var half = Bitmap.DecodeToWidth(png, full.PixelSize.Width / 2);
-            half.Save(reportImagePath);
-            Console.WriteLine($"{reportImagePath} ({half.PixelSize.Width} x {half.PixelSize.Height} px)");
+            SaveDocument(main.Report, Path.Combine(output, "informe-ti.png"));
         }
 
         window.Close();
+    }
+
+    private static void FillReport(ReportViewModel report)
+    {
+        report.Ticket = "4821";
+        report.Match = "97 %";
+        report.Date.Value = "11/12/2026 10:30 UTC";
+        report.AdditionalObservations = "La cámara corporal muestra el mismo distintivo en la chaqueta que el fotograma analizado.";
+    }
+
+    // La imagen que se copia o se guarda, a tamaño de pantalla para la documentación.
+    private static void SaveDocument(ExportableDocument document, string path)
+    {
+        using var full = DocumentImage.Render(document);
+        using var png = new MemoryStream();
+        full.Save(png);
+        png.Position = 0;
+        using var half = Bitmap.DecodeToWidth(png, full.PixelSize.Width / 2);
+        half.Save(path);
+        Console.WriteLine($"{path} ({half.PixelSize.Width} x {half.PixelSize.Height} px)");
     }
 
     // Lo que pregunta Tai al pedir el informe sin haber escrito el ticket ni la coincidencia.
@@ -152,18 +162,17 @@ internal static class Program
 
     // Con la casilla de la busca y captura marcada y la columna bajada hasta la tarjeta de la solicitud.
     // Sin más prueba que el informe, la tarjeta enseña el aviso de que hace falta otra.
-    private static async Task CaptureWarrantAsync(string settingsPath, string sample, string imagePath, string? dialogPath, string? requestWindowPath, bool corroborated = true)
+    private static async Task CaptureWarrantAsync(string settingsPath, string sample, string output, bool dark)
     {
         var window = new MainWindow(new ReadingEngine(() => new SampleRecognizer(Dario)), new SettingsSession(new SettingsStore(settingsPath))) { Height = 1560 };
         window.Show();
 
         var main = window.ViewModel;
         await main.LoadFileAsync(sample).ConfigureAwait(true);
-        main.Report.Ticket = "4821";
-        main.Report.Match = "97 %";
+        FillReport(main.Report);
         main.IsWarrantNeeded = true;
 
-        if (dialogPath is not null)
+        if (!dark)
         {
             // Lo que pregunta «Guardar los dos PDF…» antes de escribir nada de la causa, con un delito elegido y el buscador a medias.
             var missing = MissingDataViewModel.ForBoth(main.MissingDataForBoth());
@@ -172,17 +181,19 @@ internal static class Program
             charges.Search = "robo";
             var dialog = new MissingDataWindow(missing);
             dialog.Show();
-            await SaveAsync(dialog, dialogPath).ConfigureAwait(true);
+            await SaveAsync(dialog, Path.Combine(output, "datos-documentos.png")).ConfigureAwait(true);
             dialog.Close();
         }
 
         var warrant = main.Warrant;
         warrant.Prosecutor = "Elena Soto";
         warrant.CaseNumber = "SADJ-2026-0101";
+        warrant.Date.Value = "11/12/2026";
+        warrant.SignDate.Value = warrant.Date.Value;
         warrant.Facts = "La noche del 10/12/2026 dos agentes fueron emboscados en Joshua Road. El autor huyó en un vehículo sin matrícula y no ha sido localizado.";
         warrant.Charges.Add(PenalCode.Find("8.7")!);
         warrant.Charges.Add(PenalCode.Find("9.2")!);
-        if (corroborated)
+        if (!dark)
         {
             warrant.EvidenceKinds[1].IsChecked = true;
             warrant.Evidence[1].Link = "https://ejemplo.test/video";
@@ -191,14 +202,15 @@ internal static class Program
 
         Dispatcher.UIThread.RunJobs();
         window.Columna.ScrollToEnd();
-        await SaveAsync(window, imagePath).ConfigureAwait(true);
+        await SaveAsync(window, Path.Combine(output, dark ? "tai-solicitud-oscuro.png" : "tai-solicitud.png")).ConfigureAwait(true);
 
-        if (requestWindowPath is not null)
+        if (!dark)
         {
             var request = new DocumentWindow(warrant, new NoClipboard());
             request.Show();
-            await SaveAsync(request, requestWindowPath).ConfigureAwait(true);
+            await SaveAsync(request, Path.Combine(output, "ventana-solicitud.png")).ConfigureAwait(true);
             request.Close();
+            SaveDocument(warrant, Path.Combine(output, "solicitud-byc.png"));
         }
 
         window.Close();
@@ -213,8 +225,7 @@ internal static class Program
 
         var main = window.ViewModel;
         await main.LoadFileAsync(sample).ConfigureAwait(true);
-        main.Report.Ticket = "4821";
-        main.Report.Match = "97 %";
+        FillReport(main.Report);
         foreach (var line in main.Lines)
         {
             await line.CopyAsync().ConfigureAwait(true);

@@ -2,28 +2,30 @@
 
 Tai tiene cuatro proyectos, sus tests y una herramienta:
 
-- `src/Tai.Core` (netstandard2.0, sin dependencias). Todo lo que se puede probar sin pantalla ni motor: el modelo de la página de OCR, la lectura de la ficha, la generación de los mensajes y los textos del informe. No sabe nada de imágenes ni de ventanas.
+- `src/Tai.Core` (netstandard2.0, sin dependencias). Todo lo que se puede probar sin pantalla ni motor: el modelo de la página de OCR, la lectura de la ficha, la generación de los mensajes, los textos de ambos documentos y el Código Penal del servidor. No sabe nada de imágenes ni de ventanas.
 - `src/Tai.Ocr` (net10.0). El OCR incluido: Tesseract compilado a medida, con el modelo de español y la preparación de imagen en SkiaSharp. Ver la decisión 2.
-- `src/Tai.App` (net10.0, Avalonia, genera `Tai`). La ventana, la carga de imágenes, el portapapeles, los ajustes, el informe TI y el modo `--diagnostico`. `tests/Tai.App.Tests` prueba los ViewModels, los ajustes y el dibujo del informe sin pantalla, y `tools/Tai.Capturas` genera las capturas de la documentación.
+- `src/Tai.App` (net10.0, Avalonia, genera `Tai`). La ventana, la carga de imágenes, el portapapeles, los ajustes, el Informe TI, la solicitud de busca y captura y el modo `--diagnostico`. `tests/Tai.App.Tests` prueba los ViewModels, los ajustes y el dibujo del informe sin pantalla, y `tools/Tai.Capturas` genera las capturas de la documentación.
 - `tests/Tai.Core.Tests` (xUnit v3, net10.0). Solo prueba `Tai.Core`.
 - `src/Tai.Updates` (net10.0). Las actualizaciones con Velopack: `Updater` busca, descarga y deja la versión nueva para aplicarla al cerrar, e `Installer` dice qué versión hay instalada. La llamada a `VelopackApp` va en el `Main` de la app, porque `vpk` comprueba que esté ahí al empaquetar. `tests/Tai.Updates.Tests` prueba la política de esperas y reintentos con un Velopack de mentira.
 - `tests/Tai.Ocr.Tests` (xUnit v3, net10.0). Dibuja fichas con SkiaSharp y datos inventados, las pasa por `CaptureReader` con el motor incluido y comprueba los nueve campos; también lee `docs/img/ficha-ejemplo.png`. Con `TAI_CAPTURAS` apuntando a una carpeta de capturas reales, que no están en el repositorio, las comprueba también.
 - La página de descarga y ayuda está en otro repositorio, [facesdk-page](https://github.com/SX110903/facesdk-page), en HTML y CSS sin dependencias; Vercel la sirve tal cual. La versión y la huella del instalador que muestra las lee de la última release de este repositorio, así que las notas de cada release tienen que seguir llevando las sumas SHA-256.
 
-Dentro de `Tai.Core` hay tres carpetas:
+Las carpetas de `Tai.Core` agrupan el código por función.
 
 - `Ocr/`: `OcrPage`, `OcrWord` y `Box` (lo que devuelve un motor de OCR, reducido a palabras con su rectángulo), `ITextRecognizer`, y las piezas internas `PhraseGrouper` y `TextKey`.
 - `Fichas/`: `Ficha`, `FichaReader`, `FichaReading`, `CaptureReader`, `RowStitcher` y `OcrValues`.
 - `Roles/`: `RoleGenerator`, `RoleTemplate`, `RoleLine` y `ChatText`.
-- `Informes/`: `TiReport`, los textos del informe TI que salen de la ficha y los valores de partida de la plantilla.
+- `Informes/` contiene `TiReport` y `WarrantRequest`, con los textos de cada plantilla y las fechas en UTC.
+- `Penal/` contiene los 153 artículos de `codigo-penal.tsv` como recurso incrustado. `PenalCode` busca por número y por nombre sin distinguir tildes. `PenalArticle` conserva la gravedad y forma la cita, por ejemplo «Código Penal, Art. 8.7».
 
 Y dentro de `Tai`:
 
 - `Input/`: de dónde sale la imagen (archivo o portapapeles), los límites de tamaño y el recorte de la foto de la ficha para el informe.
-- `Ocr/`: `WindowsOcr`, que implementa `ITextRecognizer`, y `OcrImage`, que prepara la imagen.
-- `ViewModels/`: el estado de la ventana. `MainWindow.xaml` solo enlaza con esto.
+- `Ocr/ReadingEngine` carga y reutiliza el motor que implementa `ITextRecognizer` en `Tai.Ocr`.
+- `ViewModels/`: el estado de la ventana. `MainWindow.axaml` solo enlaza con esto.
 - `Settings/`: la plantilla guardada en `ajustes.json`.
-- `Interop/`: las pocas llamadas a Win32 (vigilar el portapapeles y la barra de título oscura).
+- `Platform/` conecta el portapapeles de Avalonia y la vigilancia del recorte de pantalla de Windows.
+- `Informes/` contiene las hojas, su ventana y la exportación. `Dialogos/` reúne las confirmaciones, la elección de carpeta y el formulario de datos pendientes.
 
 Los nombres del código están en inglés, salvo la palabra del dominio, *ficha*, que no tiene buena traducción. Los textos de la interfaz, los mensajes de error y las claves de los recursos XAML están en español.
 
@@ -39,7 +41,7 @@ imagen (bytes)
 ```
 
 1. La imagen llega como bytes desde el portapapeles, el recorte de Windows, un archivo arrastrado o el diálogo de abrir. Se rechaza si pasa de 20 MB, de 40 megapíxeles o de una proporción de 20 a 1. El tamaño se mira leyendo solo la cabecera, antes de decodificar nada.
-2. El adaptador de OCR la decodifica con `Windows.Graphics.Imaging.BitmapDecoder`, que usa el componente de imágenes de Windows (WIC), y la amplía al doble para que la letra pequeña tenga tamaño, sin pasar de `OcrEngine.MaxImageDimension` ni de 6000 píxeles por lado. Para la pasada de alto contraste se pasa a escala de grises invertida, porque la ficha es texto claro sobre fondo oscuro y el OCR lee mejor al revés, y se borra el rojo (la franja y el icono de alerta, que el OCR toma por un 2). El resultado es un `OcrPage`: cada palabra con su rectángulo en píxeles de la imagen original.
+2. `Tai.Ocr` decodifica la imagen con SkiaSharp y la amplía al doble para que la letra pequeña tenga tamaño, con un límite de 6000 píxeles por lado. En alto contraste transforma el texto claro en oscuro y suprime el rojo de los avisos. Tesseract devuelve las palabras y sus posiciones, que se llevan a las coordenadas de la imagen original.
 3. `FichaReader.Read` saca de la página una `Ficha` y una lista de `ReadingNote` con lo que conviene revisar. `FichaReading` junta las dos cosas y calcula qué campos faltan.
 4. La ventana enseña los campos, resalta los de `FieldsToReview` y deja editarlos.
 5. `RoleGenerator` escribe los cuatro mensajes. Cada `RoleLine` sabe qué campos le faltan (`Missing`); si falta alguno, el texto lleva un hueco como `[código]` e `IsReady` es falso, y la ventana desactiva su botón Copiar.
@@ -101,6 +103,8 @@ Se midieron dos motores con las capturas reales y la de ejemplo. Tesseract a 2x 
 
 Medido aquí en Linux, una ficha tarda entre 0,4 y 0,8 s con las dos pasadas y el proceso no pasa de 160 MB. Lo que peor lleva Tesseract es la Q de 13 píxeles del código, que a veces sale como O; por eso el código queda marcado para revisar cuando la tabla y el pie de la foto no coinciden o solo se ha podido leer bajo la foto.
 
+En la 2.1, la ampliación de la página se reparte en franjas y la segunda pasada solo amplía los recortes necesarios. Tesseract lee el modelo incrustado sin una copia intermedia en memoria administrada. La mediana de 11 repeticiones en Windows x64, después de dos de calentamiento con la ficha pública, fue de 155 ms para la lectura completa frente a los 318 ms anteriores. Coincidieron los campos y las notas del lector.
+
 ### 3. Ninguna dependencia de terceros en tiempo de ejecución
 
 La app publicada lleva el runtime de .NET, Avalonia con SkiaSharp, el Tesseract compilado a medida con su modelo y Velopack, y nada más: ninguno de ellos manda datos a ningún sitio y todos van fijados por versión y lock file. El resto de paquetes son de tests.
@@ -111,13 +115,19 @@ Menos código ajeno que vigilar, una descarga pequeña y nada que actualizar en 
 
 La ventana sigue MVVM con lo que ya traen .NET y Avalonia (`INotifyPropertyChanged`, `ICommand` y bindings) y un par de clases base propias de pocas líneas. Un framework como CommunityToolkit.Mvvm ahorraría algo de código repetido, pero sería una dependencia más para un par de ventanas, y va en contra de la decisión 3.
 
-### 5. El informe TI se dibuja en Tai con la plantilla de la web
+### 5. Dos documentos con las plantillas de Fiscalía
 
-La primera versión abría fiscalia-documento con los datos en el enlace, pero obligaba a pasar por el navegador y a pegar la foto a mano. Ahora la plantilla está en `Informes/ReportPage.axaml`, con los mismos campos, colores y valores de partida que `TiFacialTemplate.tsx` en la web; si uno cambia hay que cambiar el otro. Los textos que salen de la ficha (`TiReport` en el núcleo) son `DerivedText`: siguen a la ficha hasta que el usuario los toca, y una captura nueva los repone.
+`ReportPage.axaml` reproduce la plantilla `TiFacialTemplate.tsx` y `WarrantPage.axaml` reproduce la impresión de `BuscaCapturaTemplate.tsx`. Comparten recursos en `Informes/Hoja.axaml`. Cada hoja mide 794 píxeles de ancho y crece con su contenido. `DocumentPage.For` elige la vista del documento para `DocumentWindow` y para la exportación.
 
-La misma página sirve para la ventana del informe y para la imagen: `ReportImage` la mide fuera de pantalla y la pinta en un `RenderTargetBitmap` al doble de resolución, con `IsExport` para que no salgan las pistas de los campos vacíos. `ReportPdf` mete esa misma imagen en un PDF de una página con SkiaSharp, de modo que el PNG y el PDF son idénticos; un PDF vectorial exigiría pintar los controles de Avalonia sobre un lienzo de Skia, que Avalonia no expone. La foto de la ficha se recorta con la posición aproximada que da `FichaReader`, ajustada mirando los píxeles (`FacePhoto`): la estimación es cuadrada, pero la búsqueda llega bastante más arriba porque hay fotos más altas que anchas, y se para en la franja de fondo que separa la foto de la cabecera.
+`DerivedText` mantiene al día los campos derivados de la ficha hasta que se editan directamente. `FacePhoto` ajusta la posición estimada por el lector y recorta la foto. En el informe, `AdditionalObservations` guarda el párrafo escrito por el analista, además de las observaciones que proceden de la ficha.
 
-Antes de copiar o guardar, `ReportViewModel` pide lo que falte a través de una función que le da `MainViewModel`, que es quien conoce la ficha y el informe: junta en `ReportDatum` cada dato vacío (ticket, coincidencia, quién firma, quién pide y los campos de la ficha sin leer) y `MainWindow` los muestra en `ReportDataWindow`. Lo escrito solo se aplica al aceptar; si el usuario lo deja para luego, no se genera nada.
+`WarrantRequestViewModel` toma del informe el nombre, el código y los datos de la primera prueba. La causa alimenta «Investigación relacionada» mientras el usuario conserve el valor automático. `ChargeSelection` gestiona el buscador y las filas de delitos. Los enlaces y descripciones pertenecen a cada `EvidenceViewModel`. El Informe TI ocupa siempre la primera posición. Los campos del tribunal se dibujan vacíos.
+
+`ExportableDocument` coordina copiar y guardar. `DocumentImage` dibuja la hoja fuera de pantalla al doble de resolución y activa la pseudoclase `:exportar` para ocultar pistas y controles `soloPantalla`. `DocumentPdf` inserta la imagen en una página de sus mismas proporciones. `DocumentFiles` abre el diálogo de archivo para un solo documento.
+
+Al guardar ambos PDF, `MainViewModel` reúne los datos pendientes de los dos en un único `MissingDataViewModel`. `Dialogos/MissingDataWindow` presenta los campos de texto (`TextDatum`) y la selección de delitos (`ChargesDatum`). Se aplican al aceptar. Antes de abrir el selector de carpeta, Tai pide confirmación si difieren el nombre o el código de los documentos. Si falla el segundo guardado, el mensaje indica que el primero ya se escribió.
+
+Para un bitmap BGRA premultiplicado, el PDF recibe directamente sus píxeles. En el mismo equipo y con la misma muestra, la mediana de escritura desde la imagen bajó de 245 a 88 ms. El informe de prueba conservó su tamaño de 596 × 1201 puntos y los mismos píxeles al rasterizarlo. La solicitud tiene un fondo opaco. La configuración de calidad predeterminada de Skia conserva el texto sin pérdidas también en ese caso.
 
 ### 6. Velopack para instalar y actualizar
 
@@ -152,6 +162,7 @@ Lo que se decidió, en `src/Tai.App/publicacion.props`:
 - Nada de un solo archivo: arranca antes, pero cada actualización sería el archivo entero (los deltas comparan archivo a archivo), Velopack no puede inspeccionar el ejecutable y las bibliotecas nativas se extraen a una carpeta temporal en cada versión.
 - `UseSystemResourceKeys` se descartó: no se midió ningún ahorro y convierte los mensajes de error de .NET en claves ilegibles, que acabarían en la ventana de error y en el informe de diagnóstico.
 - Sin pdb en la publicación (`DebugType` none en Release y fuera los símbolos nativos de SkiaSharp, 100 MB en Windows). Velopack ya los dejaba fuera del paquete, así que al usuario no le cambia nada; a la CI le ahorra subirlos.
-- `TieredCompilation` se queda como viene.
+- En Windows se omite la biblioteca ANGLE, que ocupaba 5,4 MB. Tai utiliza el renderizado por software.
+- La publicación conserva ReadyToRun por módulos. Se ensayó por separado `PublishReadyToRunComposite=true` en Windows x64. La mediana hasta abrir la primera ventana bajó de 492 a 318 ms en nueve arranques intercalados, a cambio de 8,1 MB más en la carpeta publicada y un ensamblado compuesto de 25 MB. `TieredCompilation` y `TieredPGO` mantienen sus valores de fábrica.
 
 En el equipo del usuario quedan la carpeta de la app (unos 60 MB en la app mínima, más lo que pese el OCR) y la copia comprimida del paquete instalado que Velopack guarda para los deltas (unos 30 MB).
