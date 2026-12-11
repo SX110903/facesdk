@@ -8,7 +8,7 @@ Tai tiene cuatro proyectos, sus tests y una herramienta:
 - `tests/Tai.Core.Tests` (xUnit v3, net10.0). Solo prueba `Tai.Core`.
 - `src/Tai.Updates` (net10.0). Las actualizaciones con Velopack: `Updater` busca, descarga y deja la versión nueva para aplicarla al cerrar, e `Installer` dice qué versión hay instalada. La llamada a `VelopackApp` va en el `Main` de la app, porque `vpk` comprueba que esté ahí al empaquetar. `tests/Tai.Updates.Tests` prueba la política de esperas y reintentos con un Velopack de mentira.
 - `tests/Tai.Ocr.Tests` (xUnit v3, net10.0). Dibuja fichas con SkiaSharp y datos inventados, las pasa por `CaptureReader` con el motor incluido y comprueba los nueve campos; también lee `docs/img/ficha-ejemplo.png`. Con `TAI_CAPTURAS` apuntando a una carpeta de capturas reales, que no están en el repositorio, las comprueba también.
-- `web/`: la página de descarga y ayuda, en HTML y CSS sin dependencias. Vercel la sirve tal cual con el `vercel.json` de la raíz; la versión que muestra la toma de la última release de GitHub y, si no puede, deja la que lleva escrita.
+- La página de descarga y ayuda está en otro repositorio, [facesdk-page](https://github.com/SX110903/facesdk-page), en HTML y CSS sin dependencias; Vercel la sirve tal cual. La versión y la huella del instalador que muestra las lee de la última release de este repositorio, así que las notas de cada release tienen que seguir llevando las sumas SHA-256.
 
 Dentro de `Tai.Core` hay tres carpetas:
 
