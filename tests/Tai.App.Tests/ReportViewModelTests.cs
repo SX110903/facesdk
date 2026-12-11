@@ -73,6 +73,7 @@ public class ReportViewModelTests
         report.Ticket = "Extraordinario / 0147";
         report.Match = "96";
         report.Reason = "Otro motivo";
+        report.AdditionalObservations = "Segundo fotograma revisado.";
         report.Observations.Value = "Notas a mano.";
         Assert.True(report.HasPhoto);
 
@@ -85,6 +86,7 @@ public class ReportViewModelTests
         Assert.Equal("", report.FirstName.Value);
         Assert.Equal("", report.Id.Value);
         Assert.Equal("", report.Observations.Value);
+        Assert.Equal("", report.AdditionalObservations);
         Assert.False(report.HasPhoto);
 
         report.UseFicha(Marta);

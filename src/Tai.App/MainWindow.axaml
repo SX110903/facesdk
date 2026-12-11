@@ -358,7 +358,7 @@
                          HorizontalAlignment="Right" VerticalAlignment="Center" />
             </DockPanel>
             <Border Classes="tarjeta" DataContext="{Binding Report}" x:DataType="vm:ReportViewModel">
-              <Grid ColumnDefinitions="*,14,*,14,*" RowDefinitions="Auto,14,Auto,18,Auto">
+              <Grid ColumnDefinitions="*,14,*,14,*" RowDefinitions="Auto,14,Auto,14,Auto,18,Auto">
                 <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Spacing="6" Margin="0,0,14,0">
                   <TextBlock Classes="etiqueta" Text="Agente resolutor" />
                   <TextBox Text="{Binding Agent, UpdateSourceTrigger=LostFocus}" Classes.revisar="{Binding NeedsAgent}"
@@ -385,7 +385,14 @@
                            ToolTip.Tip="La captura de los roles subida a Imgur u otra web." />
                 </StackPanel>
 
-                <StackPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="5" Spacing="12">
+                <StackPanel Grid.Row="4" Grid.ColumnSpan="5" Spacing="6">
+                  <TextBlock Classes="etiqueta" Text="Añadir observaciones" />
+                  <TextBox Classes="largo" MinHeight="64" Text="{Binding AdditionalObservations}"
+                           AutomationProperties.Name="Añadir observaciones"
+                           Watermark="Opcional. Se añaden después de los datos de la ficha." />
+                </StackPanel>
+
+                <StackPanel Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="5" Spacing="12">
                   <WrapPanel ItemSpacing="10" LineSpacing="10">
                     <Button Command="{Binding CopyCommand}" ToolTip.Tip="Ctrl+5"
                             Classes.principal="{Binding $parent[Window].((vm:MainViewModel)DataContext).ReportIsPrimary}">

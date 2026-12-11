@@ -22,6 +22,9 @@
       <Setter Property="BorderBrush" Value="{StaticResource Filete}" />
       <Setter Property="BorderThickness" Value="1,1,0,0" />
     </Style>
+    <Style Selector="TextBox.notaVacia:not(:focus)">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
   </local:DocumentPage.Styles>
 
   <local:DocumentPage.Resources>
@@ -183,6 +186,9 @@
           <TextBox Theme="{StaticResource Valor}" AcceptsReturn="True" MinHeight="60"
                    Watermark="El reconocimiento facial no constituye prueba autónoma: consigna los elementos que corroboran la identificación…"
                    Text="{Binding Observations.Value}" />
+          <TextBox Theme="{StaticResource Valor}" AcceptsReturn="True" Margin="0,4,0,0"
+                   AutomationProperties.Name="Añadir observaciones" Text="{Binding AdditionalObservations}"
+                   Classes.notaVacia="{Binding AdditionalObservations, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
         </StackPanel>
       </Border>
     </Border>

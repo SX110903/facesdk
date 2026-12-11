@@ -22,6 +22,22 @@ public class DocumentImageTests
     });
 
     [Fact]
+    public Task The_export_grows_to_fit_the_analysts_additional_notes() => Ui.RunAsync(() =>
+    {
+        using var bench = Workbench.WithCapture();
+        using var original = DocumentImage.Render(bench.Report);
+        bench.Report.AdditionalObservations = "Grabación revisada.\nCoincide la vestimenta.";
+        using var withNotes = DocumentImage.Render(bench.Report);
+        bench.Report.AdditionalObservations = string.Empty;
+        using var withoutNotes = DocumentImage.Render(bench.Report);
+
+        Assert.Equal(original.PixelSize.Width, withNotes.PixelSize.Width);
+        Assert.True(withNotes.PixelSize.Height > original.PixelSize.Height);
+        Assert.Equal(original.PixelSize, withoutNotes.PixelSize);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task Renders_also_an_empty_report() => Ui.RunAsync(() =>
     {
         using var bench = Workbench.WithCapture();

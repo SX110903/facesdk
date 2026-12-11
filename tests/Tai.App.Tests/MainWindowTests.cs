@@ -1,3 +1,6 @@
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Tai.App.Controls;
 using Tai.App.Dialogos;
 using Tai.App.Informes;
@@ -7,6 +10,49 @@ namespace Tai.App.Tests;
 
 public class MainWindowTests
 {
+    [Fact]
+    public Task The_report_keeps_its_ficha_text_when_adding_observations() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        var window = new MainWindow(bench.Engine, bench.Settings);
+        window.Show();
+        try
+        {
+            var cardNotes = NotesBox(window);
+            Assert.True(cardNotes.AcceptsReturn);
+            cardNotes.Text = "Grabación revisada.\nCoincide la vestimenta.";
+            Assert.True(window.ViewModel.Report.HasPendingEdits);
+            await window.ViewModel.LoadFileAsync(bench.CapturePath());
+
+            window.ButtonSaying("Ver informe").Press();
+            var sheet = window.Opened<DocumentWindow>();
+            var sheetNotes = NotesBox(sheet);
+            Assert.True(sheetNotes.IsEffectivelyVisible);
+            Assert.Equal(cardNotes.Text, sheetNotes.Text);
+
+            window.ViewModel.Name.Value = "Marta Ibáñez Cano";
+            Assert.Contains("Marta Ibáñez Cano", window.ViewModel.Report.Observations.Value);
+            Assert.Equal("Grabación revisada.\nCoincide la vestimenta.", sheetNotes.Text);
+
+            sheetNotes.Text = "Revisado por Elena Soto.";
+            Assert.Equal(sheetNotes.Text, cardNotes.Text);
+            window.ViewModel.Report.Observations.Value = "Párrafo corregido en la hoja.";
+            cardNotes.Text = "También se revisó el segundo fotograma.";
+            Assert.Equal("Párrafo corregido en la hoja.", window.ViewModel.Report.Observations.Value);
+
+            await window.ViewModel.LoadFileAsync(bench.CapturePath());
+            Assert.Equal("", cardNotes.Text);
+            Assert.False(sheetNotes.IsEffectivelyVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        static TextBox NotesBox(Window owner) => owner.GetVisualDescendants().OfType<TextBox>()
+            .Single(box => AutomationProperties.GetName(box) == "Añadir observaciones");
+    });
+
     [Fact]
     public Task The_request_card_is_built_the_first_time_the_box_is_checked() => Ui.RunAsync(() =>
     {

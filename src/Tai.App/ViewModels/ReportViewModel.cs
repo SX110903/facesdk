@@ -30,6 +30,7 @@ internal sealed class ReportViewModel : ExportableDocument, IPhotoHolder
     private string _ticket = string.Empty;
     private string _match = string.Empty;
     private string _rolesLink = string.Empty;
+    private string _additionalObservations = string.Empty;
     private string _resolverDepartment = TiReport.ResolverDepartment;
     private string _relatedInvestigation = TiReport.RelatedInvestigation;
     private string _reason = TiReport.Reason;
@@ -97,6 +98,12 @@ internal sealed class ReportViewModel : ExportableDocument, IPhotoHolder
     {
         get => _rolesLink;
         set => SetCaseData(ref _rolesLink, value ?? string.Empty);
+    }
+
+    public string AdditionalObservations
+    {
+        get => _additionalObservations;
+        set => SetCaseData(ref _additionalObservations, value ?? string.Empty);
     }
 
     public string ResolverDepartment
@@ -174,6 +181,7 @@ internal sealed class ReportViewModel : ExportableDocument, IPhotoHolder
         {
             Set(ref _match, string.Empty, nameof(Match));
             Set(ref _rolesLink, string.Empty, nameof(RolesLink));
+            Set(ref _additionalObservations, string.Empty, nameof(AdditionalObservations));
         }
 
         _hasCapture = true;
@@ -242,6 +250,7 @@ internal sealed class ReportViewModel : ExportableDocument, IPhotoHolder
         Ticket = string.Empty;
         Match = string.Empty;
         RolesLink = string.Empty;
+        AdditionalObservations = string.Empty;
         ResolverDepartment = TiReport.ResolverDepartment;
         RelatedInvestigation = TiReport.RelatedInvestigation;
         _investigationWritten = false;
