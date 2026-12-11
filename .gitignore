@@ -4,6 +4,7 @@ out/
 publish/
 artifacts/
 TestResults/
+__pycache__/
 *.user
 *.suo
 .vs/

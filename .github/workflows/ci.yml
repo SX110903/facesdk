@@ -53,6 +53,10 @@ jobs:
       - name: Tests
         run: dotnet test --solution Tai.slnx -c Release --no-build
 
+      - name: Herramientas
+        if: runner.os == 'Linux'
+        run: python3 tools/test_virustotal.py
+
       - name: Formato
         run: dotnet format Tai.slnx --verify-no-changes --no-restore
 

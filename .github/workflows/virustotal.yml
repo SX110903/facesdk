@@ -1,8 +1,11 @@
 name: VirusTotal
 
-# Sube los instaladores de una release a VirusTotal y deja los enlaces a los resultados en sus notas.
-# Lo llama release.yml al publicar; también se puede lanzar a mano para una release anterior.
-# Hace falta el secreto VT_API_KEY (la clave gratuita de la cuenta de VirusTotal). Sin él no hace nada.
+# Analiza una release en VirusTotal: los tres instaladores, el zip del código fuente que GitHub
+# genera para la etiqueta y las bibliotecas de Tesseract que van dentro de Tai. El resumen por motor
+# queda en el job; en las notas de la release se dejan los enlaces de los instaladores y, si faltaban,
+# las sumas SHA-256. Lo llama release.yml al publicar y se puede lanzar a mano para cualquier release.
+# El análisis necesita el secreto VT_API_KEY (la clave gratuita de VirusTotal); sin él avisa y solo
+# completa las sumas.
 
 on:
   workflow_call:
@@ -25,49 +28,83 @@ permissions:
 
 jobs:
   analizar:
-    name: Analizar los instaladores
+    name: Analizar la release
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Un instalador que VirusTotal no conoce tarda unos minutos en analizarse, y la API gratuita obliga a ir despacio.
+    timeout-minutes: 60
     env:
       VT_API_KEY: ${{ secrets.VT_API_KEY }}
       TAG: ${{ inputs.tag }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: Sin clave no hay análisis
-        if: env.VT_API_KEY == ''
-        run: echo "::warning::Falta el secreto VT_API_KEY. Añádelo en Settings, Secrets and variables, Actions, y vuelve a lanzar este workflow."
-
       - name: Bajar los instaladores de la release
-        if: env.VT_API_KEY != ''
         run: |
-          gh release download "$TAG" --dir dist \
-            --pattern 'Tai-win-Setup.exe' --pattern 'Tai-win-Portable.zip' --pattern 'Tai.AppImage'
+          gh release download "$TAG" --dir dist --pattern 'Tai-win-Setup.exe' \
+            --pattern 'Tai-win-Portable.zip' --pattern 'Tai.AppImage' --pattern 'SHA256SUMS.txt'
           ls -l dist
 
-      - name: Subir a VirusTotal
+      # La página de descarga lee de aquí la huella del instalador; las releases antiguas no la llevaban.
+      - name: Sumas SHA-256 en las notas
+        run: |
+          gh release view "$TAG" --json body --jq .body > notas.md
+          if grep -q '^## Sumas SHA-256' notas.md; then
+            echo "Las notas ya llevan las sumas."
+            exit 0
+          fi
+          printf '\n## Sumas SHA-256\n\n' >> notas.md
+          sed 's/^/    /' dist/SHA256SUMS.txt >> notas.md
+          gh release edit "$TAG" --notes-file notas.md
+
+      - name: Sin clave no hay análisis
+        if: env.VT_API_KEY == ''
+        run: echo "::warning::Falta el secreto VT_API_KEY. Añádelo en Settings, Secrets and variables, Actions, y vuelve a lanzar este workflow para analizar la release en VirusTotal."
+
+      - uses: actions/checkout@v7
+        if: env.VT_API_KEY != ''
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+          path: fuente
+
+      - name: Bajar el zip del código fuente
         if: env.VT_API_KEY != ''
         run: |
-          : > enlaces.md
-          for archivo in dist/*; do
-            # Los instaladores pasan de 32 MB: la API pide una dirección de subida aparte para archivos grandes.
-            destino=$(curl -sSf -H "x-apikey: $VT_API_KEY" https://www.virustotal.com/api/v3/files/upload_url | jq -r .data)
-            curl -sSf -o /dev/null -H "x-apikey: $VT_API_KEY" -F "file=@$archivo" "$destino"
-            suma=$(sha256sum "$archivo" | cut -d ' ' -f 1)
-            echo "- \`$(basename "$archivo")\`: https://www.virustotal.com/gui/file/$suma" >> enlaces.md
-            # La API gratuita admite cuatro peticiones por minuto.
-            sleep 35
-          done
-          cat enlaces.md
+          # El mismo archivo que GitHub ofrece en la release, con el nombre que le pone él.
+          codigo="${GH_REPO#*/}-${TAG#v}.zip"
+          curl -fsSL -o "$codigo" "https://github.com/$GH_REPO/archive/refs/tags/$TAG.zip"
+          ls -l "$codigo"
+          echo "CODIGO=$codigo" >> "$GITHUB_ENV"
 
-      - name: Apuntar los enlaces en la release
+      - name: Analizar en VirusTotal
+        if: env.VT_API_KEY != ''
+        run: |
+          python3 fuente/tools/virustotal.py --resumen resumen.md --enlaces enlaces.md --marcados marcados.txt \
+            dist/Tai-win-Setup.exe dist/Tai-win-Portable.zip dist/Tai.AppImage \
+            "$CODIGO" \
+            fuente/src/Tai.Ocr/runtimes/win-x64/native/tesseract.dll \
+            fuente/src/Tai.Ocr/runtimes/linux-x64/native/libtesseract.so \
+            fuente/tools/build-tesseract.sh
+          cat resumen.md
+          { echo "## VirusTotal: $TAG"; echo; cat resumen.md; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Enlaces en las notas de la release
         if: env.VT_API_KEY != ''
         run: |
           gh release view "$TAG" --json body --jq .body > notas.md
-          if grep -q "virustotal.com/gui/file" notas.md; then
-            echo "La release ya tenía los enlaces."
+          if grep -q '^## Análisis en VirusTotal' notas.md; then
+            echo "Las notas ya llevan los enlaces."
             exit 0
           fi
           printf '\n## Análisis en VirusTotal\n\nCada instalador, analizado por los antivirus de VirusTotal:\n\n' >> notas.md
-          cat enlaces.md >> notas.md
+          # Solo los instaladores; el código y las bibliotecas se miran en el resumen del job.
+          grep -F -e '`Tai-win-Setup.exe`' -e '`Tai-win-Portable.zip`' -e '`Tai.AppImage`' enlaces.md >> notas.md
           gh release edit "$TAG" --notes-file notas.md
+
+      # Un falso positivo no tumba la release: se avisa y lo mira el mantenedor.
+      - name: Avisar si algún antivirus marca algo
+        if: env.VT_API_KEY != ''
+        run: |
+          if [ -s marcados.txt ]; then
+            echo "::warning::Algún antivirus marca: $(paste -sd , marcados.txt | sed 's/,/, /g'). El detalle por motor está en el resumen del job."
+          fi
