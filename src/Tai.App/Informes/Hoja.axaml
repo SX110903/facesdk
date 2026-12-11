@@ -1,0 +1,191 @@
+<!--
+  Lo que tienen en común las hojas de los documentos: los colores de fiscalia-documento, el
+  membrete, el texto que se escribe sobre el propio papel y la firma. Los colores van escritos
+  aquí para que la hoja se vea igual con el tema oscuro.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Tai.App.Informes">
+
+  <Styles.Resources>
+    <SolidColorBrush x:Key="Granate" Color="#8B0000" />
+    <SolidColorBrush x:Key="GranateTexto" Color="#B38B0000" />
+    <SolidColorBrush x:Key="GranateSuave" Color="#998B0000" />
+    <SolidColorBrush x:Key="GranateMedio" Color="#808B0000" />
+    <SolidColorBrush x:Key="GranateMarco" Color="#668B0000" />
+    <SolidColorBrush x:Key="GranatePista" Color="#4D8B0000" />
+    <SolidColorBrush x:Key="GranateRecuadro" Color="#4D8B0000" />
+    <SolidColorBrush x:Key="GranateFondoFoco" Color="#1A8B0000" />
+    <SolidColorBrush x:Key="GranateFondoRaton" Color="#0F8B0000" />
+    <SolidColorBrush x:Key="Dorado" Color="#D4AF37" />
+    <SolidColorBrush x:Key="Filete" Color="#99D4AF37" />
+    <SolidColorBrush x:Key="FileteSuave" Color="#66D4AF37" />
+    <SolidColorBrush x:Key="FileteTenue" Color="#4DD4AF37" />
+    <SolidColorBrush x:Key="Crema" Color="#26F5F5DC" />
+    <SolidColorBrush x:Key="CremaMedia" Color="#33F5F5DC" />
+    <SolidColorBrush x:Key="CremaFuerte" Color="#4DF5F5DC" />
+    <SolidColorBrush x:Key="Resultado" Color="#40D4AF37" />
+    <SolidColorBrush x:Key="Blanco" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="BlancoSuave" Color="#E6FFFFFF" />
+    <SolidColorBrush x:Key="Negro" Color="#000000" />
+    <SolidColorBrush x:Key="Tinta" Color="#0A0A0A" />
+    <SolidColorBrush x:Key="GrisTabla" Color="#D1D5DB" />
+    <SolidColorBrush x:Key="GrisCasilla" Color="#767676" />
+
+    <ControlTheme x:Key="Membrete" TargetType="TemplatedControl">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border BorderBrush="{StaticResource Granate}" BorderThickness="0,0,0,2" Padding="0,0,0,16">
+            <StackPanel Orientation="Horizontal">
+              <Image Source="/Recursos/sello.png" Width="64" Height="64" RenderOptions.BitmapInterpolationMode="HighQuality" />
+              <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+                <TextBlock Classes="organismo" Text="FISCALÍA DEL DISTRITO" FontSize="18" FontWeight="Bold"
+                           Foreground="{StaticResource Granate}" />
+                <TextBlock Classes="condado" Text="CONDADO DE LOS SANTOS" FontSize="14" FontWeight="SemiBold"
+                           Foreground="{StaticResource Granate}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+
+    <!-- Se escribe sobre el propio documento. La pista de los campos vacíos no sale en la imagen. -->
+    <ControlTheme x:Key="Valor" TargetType="TextBox">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Foreground" Value="{StaticResource Granate}" />
+      <Setter Property="CaretBrush" Value="{StaticResource Granate}" />
+      <Setter Property="SelectionBrush" Value="{StaticResource Dorado}" />
+      <Setter Property="SelectionForegroundBrush" Value="{StaticResource Granate}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="MinHeight" Value="20" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Fondo" Background="{TemplateBinding Background}" CornerRadius="2" Padding="2,0">
+            <Panel>
+              <TextBlock Name="Pista" Text="{TemplateBinding Watermark}" Foreground="{StaticResource GranatePista}"
+                         FontStyle="Italic" FontSize="{TemplateBinding FontSize}" TextWrapping="Wrap"
+                         TextAlignment="{TemplateBinding TextAlignment}"
+                         IsVisible="{TemplateBinding Text, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+              <TextPresenter Name="PART_TextPresenter"
+                             Text="{TemplateBinding Text, Mode=TwoWay}"
+                             CaretIndex="{TemplateBinding CaretIndex}"
+                             SelectionStart="{TemplateBinding SelectionStart}"
+                             SelectionEnd="{TemplateBinding SelectionEnd}"
+                             TextAlignment="{TemplateBinding TextAlignment}"
+                             TextWrapping="{TemplateBinding TextWrapping}"
+                             LineHeight="{TemplateBinding LineHeight}"
+                             SelectionBrush="{TemplateBinding SelectionBrush}"
+                             SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
+                             CaretBrush="{TemplateBinding CaretBrush}" />
+            </Panel>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover /template/ Border#Fondo">
+        <Setter Property="Background" Value="{StaticResource GranateFondoRaton}" />
+      </Style>
+      <Style Selector="^:focus /template/ Border#Fondo">
+        <Setter Property="Background" Value="{StaticResource GranateFondoFoco}" />
+      </Style>
+    </ControlTheme>
+
+    <!--
+      Los dos adornos que enmarcan la firma: un filete con su rombo y otro, más tenue, con tres.
+      Las puntas de los rombos se salen de su renglón y no se recortan.
+    -->
+    <ControlTheme x:Key="Adorno" TargetType="Separator">
+      <Setter Property="ClipToBounds" Value="False" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid ColumnDefinitions="*,Auto,*">
+            <Rectangle Grid.Column="0" Height="1" Fill="{StaticResource Filete}" VerticalAlignment="Center" />
+            <Rectangle Grid.Column="1" Classes="rombo" Width="8" Height="8" Margin="12,0"
+                       Stroke="{StaticResource Filete}" StrokeThickness="1" />
+            <Rectangle Grid.Column="2" Height="1" Fill="{StaticResource Filete}" VerticalAlignment="Center" />
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+
+    <ControlTheme x:Key="AdornoTriple" TargetType="Separator">
+      <Setter Property="ClipToBounds" Value="False" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid ColumnDefinitions="*,Auto,*">
+            <Rectangle Grid.Column="0" Height="1" Fill="{StaticResource FileteSuave}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0">
+              <Rectangle Classes="rombo" Width="6" Height="6" Fill="{StaticResource FileteSuave}" />
+              <Rectangle Classes="rombo" Width="6" Height="6" Margin="4,0" Fill="{StaticResource GranatePista}" />
+              <Rectangle Classes="rombo" Width="6" Height="6" Fill="{StaticResource FileteSuave}" />
+            </StackPanel>
+            <Rectangle Grid.Column="2" Height="1" Fill="{StaticResource FileteSuave}" VerticalAlignment="Center" />
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+
+    <!--
+      La firma: el nombre de quien firma, con letra de mano sobre la línea, y debajo su cargo y
+      su nombre. Con la clase «pendiente» avisa de que falta y la línea se queda a medio tono.
+    -->
+    <ControlTheme x:Key="Firma" TargetType="HeaderedContentControl">
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Width" Value="320" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <StackPanel>
+            <Panel Height="96">
+              <Viewbox HorizontalAlignment="Center" VerticalAlignment="Center" StretchDirection="DownOnly">
+                <TextBlock Classes="rubrica" Text="{TemplateBinding Content}"
+                           FontFamily="avares://Tai/Recursos/Fuentes/Caveat.ttf#Caveat" FontSize="40"
+                           Foreground="{StaticResource Granate}" />
+              </Viewbox>
+              <TextBlock Name="Pendiente" Text="Pendiente de firma" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         FontSize="10" FontStyle="Italic" Foreground="{StaticResource GranatePista}" IsVisible="False" />
+            </Panel>
+            <Grid Margin="0,4,0,12" ColumnDefinitions="12,*,12">
+              <Rectangle Grid.Column="0" Height="1" Fill="{StaticResource Dorado}" VerticalAlignment="Center" />
+              <Rectangle Name="Linea" Grid.Column="1" Height="2" Fill="{StaticResource Granate}" />
+              <Rectangle Grid.Column="2" Height="1" Fill="{StaticResource Dorado}" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Classes="etiqueta cargo" Text="{TemplateBinding Header}" HorizontalAlignment="Center" />
+            <TextBlock Classes="firmante" Text="{TemplateBinding Content}" HorizontalAlignment="Center" Margin="0,4,0,0"
+                       FontSize="12" FontWeight="Medium" Foreground="{StaticResource GranateSuave}" />
+          </StackPanel>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^.pendiente /template/ TextBlock#Pendiente">
+        <Setter Property="IsVisible" Value="True" />
+      </Style>
+      <Style Selector="^.pendiente /template/ Rectangle#Linea">
+        <Setter Property="Fill" Value="{StaticResource GranateMarco}" />
+      </Style>
+    </ControlTheme>
+  </Styles.Resources>
+
+  <Style Selector="Border.barra">
+    <Setter Property="Background" Value="{StaticResource Granate}" />
+    <Setter Property="Padding" Value="16,8" />
+  </Style>
+  <Style Selector="TextBlock.etiqueta">
+    <Setter Property="Foreground" Value="{StaticResource Granate}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="Rectangle.rombo">
+    <Setter Property="RenderTransform" Value="rotate(45deg)" />
+  </Style>
+
+  <!-- En la imagen exportada no hay pistas ni nada de lo que solo sirve en pantalla. -->
+  <Style Selector=":is(local|DocumentPage):exportar TextBox /template/ TextBlock#Pista">
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+  <Style Selector=":is(local|DocumentPage):exportar :is(Control).soloPantalla">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+</Styles>
