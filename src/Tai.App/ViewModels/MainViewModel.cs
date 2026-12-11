@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Input;
 using Avalonia.Media.Imaging;
 using Tai.App.Diagnostico;
+using Tai.App.Dialogos;
 using Tai.App.Input;
 using Tai.App.Ocr;
 using Tai.App.Platform;
@@ -30,14 +31,23 @@ internal sealed class MainViewModel : Observable
     private const int PreviewWidth = 900;
     private static readonly TimeSpan SnipTimeout = TimeSpan.FromMinutes(2);
 
+    private static readonly Confirmation DiscardWork = new(
+        "¿Empezar otro documento?",
+        "Lo que has escrito y todavía no has copiado ni guardado se va a perder.",
+        "Empezar otro",
+        "Seguir con este");
+
     private readonly ReadingEngine _engine;
     private readonly SettingsSession _settings;
     private readonly IClipboardAccess _clipboard;
-    private readonly Func<IReadOnlyList<ReportDatum>, Task<bool>> _askReportData;
+    private readonly IDialogs _dialogs;
     private readonly bool[] _copied = new bool[4];
+    private readonly HashSet<ExportableDocument> _wentOut = [];
     private CancellationTokenSource? _currentRead;
     private DateTime? _snipDeadline;
     private bool _filling;
+    private bool _fieldsTyped;
+    private bool _isWarrantNeeded;
 
     private Bitmap? _preview;
     private bool _isReading;
@@ -52,24 +62,35 @@ internal sealed class MainViewModel : Observable
         SettingsSession settings,
         IClipboardAccess clipboard,
         Func<ExportableDocument, Bitmap> render,
-        Func<IReadOnlyList<ReportDatum>, Task<bool>> askReportData)
+        IDialogs dialogs)
     {
         _engine = engine;
         _settings = settings;
         _clipboard = clipboard;
-        _askReportData = askReportData;
-        _status = CanSnip
-            ? "Pega una captura de la Ficha Gubernamental con Ctrl+V, recórtala o arrástrala aquí."
-            : "Pega una captura de la Ficha Gubernamental con Ctrl+V o arrástrala aquí.";
+        _dialogs = dialogs;
+        _status = Welcome;
 
         Report = new ReportViewModel(settings, clipboard, render, ShowStatus, CompleteReportAsync);
         Report.UseFicha(CurrentFicha());
         Report.PropertyChanged += OnReportChanged;
-        Warrant = new WarrantRequestViewModel(settings, clipboard, render, ShowStatus, () => Task.FromResult(true), Report);
+        Warrant = new WarrantRequestViewModel(settings, clipboard, render, ShowStatus, CompleteWarrantAsync, Report);
+        Warrant.PropertyChanged += OnWarrantChanged;
+
+        PasteCommand = new DelegateCommand(PasteAsync, () => !IsReading);
+        CopyLineCommand = new DelegateCommand(CopyLine);
+        DismissWelcomeCommand = new DelegateCommand(() => WelcomeDismissed = true);
+        SaveBothCommand = new DelegateCommand(SaveBothAsync);
+        NewDocumentCommand = new DelegateCommand(StartOverAsync, () => CanStartOver);
+
+        foreach (var document in new ExportableDocument[] { Report, Warrant })
+        {
+            document.Edited += (_, _) => OnWorkChanged();
+            document.Exported += OnDocumentWentOut;
+        }
 
         foreach (var field in Fields)
         {
-            field.Edited += (_, _) => Regenerate();
+            field.Edited += OnFieldEdited;
         }
 
         Gender.Edited += (_, _) =>
@@ -87,10 +108,6 @@ internal sealed class MainViewModel : Observable
         }
 
         UpdateNext();
-
-        PasteCommand = new DelegateCommand(PasteAsync, () => !IsReading);
-        CopyLineCommand = new DelegateCommand(CopyLine);
-        DismissWelcomeCommand = new DelegateCommand(() => WelcomeDismissed = true);
 
         EngineCheck = CheckEngineAsync();
     }
@@ -149,6 +166,10 @@ internal sealed class MainViewModel : Observable
 
     public ICommand DismissWelcomeCommand { get; }
 
+    public ICommand SaveBothCommand { get; }
+
+    public DelegateCommand NewDocumentCommand { get; }
+
     /// <summary>La comprobación del motor que arranca con la ventana; los tests la esperan.</summary>
     public Task EngineCheck { get; }
 
@@ -162,7 +183,24 @@ internal sealed class MainViewModel : Observable
         {
             if (Set(ref _photoMissing, value))
             {
+                // Con foto o sin ella el informe es otro: el que hubiera salido ya no vale.
+                _wentOut.Clear();
                 Regenerate();
+                OnWorkChanged();
+            }
+        }
+    }
+
+    /// <summary>La casilla «Es para una Búsqueda y Captura»: además del informe se prepara la solicitud.</summary>
+    public bool IsWarrantNeeded
+    {
+        get => _isWarrantNeeded;
+        set
+        {
+            if (Set(ref _isWarrantNeeded, value))
+            {
+                FollowCase();
+                OnWorkChanged();
             }
         }
     }
@@ -212,16 +250,24 @@ internal sealed class MainViewModel : Observable
                 Notify(nameof(HasPreview));
                 Notify(nameof(SnipIsPrimary));
                 Notify(nameof(PasteIsPrimary));
+                OnWorkChanged();
             }
         }
     }
 
     public bool HasPreview => Preview is not null;
 
-    // Un solo botón protagonista por paso: capturar hasta que hay imagen, luego copiar.
+    // Un solo botón protagonista por paso: capturar hasta que hay imagen, luego copiar o guardar
+    // y, cuando el documento ya ha salido, empezar otro.
     public bool SnipIsPrimary => CanSnip && !HasPreview;
 
     public bool PasteIsPrimary => !CanSnip && !HasPreview;
+
+    public bool ReportIsPrimary => !IsWarrantNeeded && !NewDocumentIsPrimary;
+
+    public bool SaveBothIsPrimary => IsWarrantNeeded && !NewDocumentIsPrimary;
+
+    public bool NewDocumentIsPrimary => IsFinished && !HasPendingWork;
 
     public bool IsReading
     {
@@ -261,10 +307,24 @@ internal sealed class MainViewModel : Observable
 
     public bool IsError => StatusKind == StatusKind.Error;
 
+    private static string Welcome => CanSnip
+        ? "Pega una captura de la Ficha Gubernamental con Ctrl+V, recórtala o arrástrala aquí."
+        : "Pega una captura de la Ficha Gubernamental con Ctrl+V o arrástrala aquí.";
+
     private RoleTemplate Template => _settings.Current.Template;
 
     private IEnumerable<EditableField> Fields =>
         [Name, Code, Gender, Age, Ethnicity, Residence, ActiveByC, Bolos, Arrests];
+
+    // Lo escrito a mano que todavía no ha salido de Tai en un mensaje, una copia o un archivo.
+    private bool HasPendingWork => _fieldsTyped || Report.HasPendingEdits || Warrant.HasPendingEdits;
+
+    // Ha salido lo que se quería: el informe y, si es para una busca y captura, también la solicitud.
+    private bool IsFinished => _wentOut.Contains(Report) && (!IsWarrantNeeded || _wentOut.Contains(Warrant));
+
+    private bool CanStartOver =>
+        HasPreview || IsWarrantNeeded || PhotoMissing || _wentOut.Count > 0 || HasPendingWork
+        || Fields.Any(datum => datum.Value.Length > 0);
 
     public Task LoadFileAsync(string path) => ReadAsync(() => Task.FromResult(CaptureSource.FromFile(path)));
 
@@ -316,24 +376,112 @@ internal sealed class MainViewModel : Observable
     public void CancelSnip() => _snipDeadline = null;
 
     /// <summary>
+    /// «Guardar los dos PDF…»: se pregunta de una vez lo que les falte a los dos documentos, se
+    /// elige una carpeta y allí quedan el informe y la solicitud, cada uno con su nombre.
+    /// </summary>
+    public async Task SaveBothAsync()
+    {
+        if (!await AskAsync(MissingDataViewModel.ForBoth(MissingDataForBoth())).ConfigureAwait(true))
+        {
+            ShowStatus("Los dos documentos se generarán cuando tengan todos los datos.", StatusKind.Info);
+            return;
+        }
+
+        if (!Warrant.AgreesWithRecognition && !await _dialogs.ConfirmAsync(PersonMismatch()).ConfigureAwait(true))
+        {
+            ShowStatus("Revisa el nombre y el código en el informe y en la solicitud antes de guardarlos.", StatusKind.Info);
+            return;
+        }
+
+        if (await _dialogs.PickFolderAsync("Carpeta para el informe y la solicitud").ConfigureAwait(true) is not { } folder)
+        {
+            return;
+        }
+
+        var report = Report.SuggestedFileName("pdf");
+        var warrant = Warrant.SuggestedFileName("pdf");
+        if (!await Report.SavePdfAsync(() => folder.Create(report), report).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        if (!await Warrant.SavePdfAsync(() => folder.Create(warrant), warrant).ConfigureAwait(true))
+        {
+            ShowStatus("Solo se ha guardado el informe. " + Warrant.Feedback, StatusKind.Error);
+            return;
+        }
+
+        if (Warrant.NeedsCorroboration)
+        {
+            ShowStatus(
+                $"Guardados los dos PDF en «{folder.Name}». La solicitud solo se apoya en el reconocimiento facial, que no es prueba autónoma: añade otra prueba si la tienes.",
+                StatusKind.Warning);
+        }
+        else
+        {
+            ShowStatus($"Guardados en «{folder.Name}»: {report} y {warrant}.", StatusKind.Success);
+        }
+    }
+
+    /// <summary>
+    /// «Nuevo documento»: deja Tai como recién abierto para el caso siguiente. Lo que se recuerda
+    /// de una vez para otra (quién firma, quién pide, el fiscal, la plantilla) se queda.
+    /// </summary>
+    public async Task StartOverAsync()
+    {
+        if (HasPendingWork && !await _dialogs.ConfirmAsync(DiscardWork).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        _currentRead?.Cancel();
+        _currentRead = null;
+        _snipDeadline = null;
+        IsReading = false;
+        Preview = null;
+
+        _filling = true;
+        try
+        {
+            foreach (var field in Fields)
+            {
+                field.Fill(string.Empty, null);
+            }
+
+            PhotoMissing = false;
+        }
+        finally
+        {
+            _filling = false;
+        }
+
+        Array.Clear(_copied);
+        IsWarrantNeeded = false;
+        Report.Clear();
+        Warrant.Clear();
+        _fieldsTyped = false;
+        _wentOut.Clear();
+        Regenerate();
+        ShowStatus(Welcome, StatusKind.Info);
+        OnWorkChanged();
+    }
+
+    /// <summary>
     /// Lo que el informe necesita y aún no tiene, en el orden en que se pregunta: primero lo del
     /// caso, luego lo que no se sacó de la ficha. Vacío cuando se puede generar sin preguntar.
     /// </summary>
-    internal IReadOnlyList<ReportDatum> MissingReportData()
-    {
-        IEnumerable<ReportDatum> ofCase =
-        [
-            new("Agente resolutor", "Nombre [placa]", Report.Agent, value => Report.Agent = value),
-            new("Solicitante", "Nombre [placa]", Report.Requester, value => Report.Requester = value),
-            new("Ticket", "Extraordinario / 0147", Report.Ticket, value => Report.Ticket = value),
-            new("Coincidencia (%)", "De 0 a 100", Report.Match, value => Report.Match = value),
-        ];
-        var ofFicha = Fields.Select(field => field == Gender
-            ? new ReportDatum(field.Label, "", field.Value, value => field.Value = value, [Male, Female])
-            : new ReportDatum(field.Label, HintFor(field), field.Value, value => field.Value = value));
+    internal IReadOnlyList<MissingDatum> MissingReportData() => Unfilled([.. ReportData(), .. FichaData()]);
 
-        return ofCase.Concat(ofFicha).Where(datum => !datum.IsFilled).ToList();
-    }
+    /// <summary>
+    /// Lo que le falta a la solicitud: lo suyo, el ticket y la coincidencia del informe que cita
+    /// como primera prueba y, si la ficha no lo ha dado, a quién se busca.
+    /// </summary>
+    internal IReadOnlyList<MissingDatum> MissingWarrantData() =>
+        Unfilled([.. WarrantData(), .. RecognitionData(), .. WantedPersonData()]);
+
+    /// <summary>Lo que les falta al informe y a la solicitud cuando se generan juntos.</summary>
+    internal IReadOnlyList<MissingDatum> MissingDataForBoth() =>
+        Unfilled([.. ReportData(), .. WarrantData(), .. WantedPersonData(), .. FichaData()]);
 
     /// <summary>Para «Informar de un problema»: el diagnóstico va al portapapeles y el navegador abre el issue.</summary>
     public async Task CopyProblemReportAsync()
@@ -446,6 +594,10 @@ internal sealed class MainViewModel : Observable
             .GroupBy(n => n.Field!.Value)
             .ToDictionary(g => g.Key, g => g.First().Message);
 
+        // Otra ficha es otra persona: lo corregido a mano y lo que ya había salido eran de la anterior.
+        _fieldsTyped = false;
+        _wentOut.Clear();
+
         _filling = true;
         try
         {
@@ -467,6 +619,7 @@ internal sealed class MainViewModel : Observable
 
         Array.Clear(_copied);
         Regenerate();
+        OnWorkChanged();
 
         var seconds = Seconds(elapsed);
         if (reading.MissingFields.Count == FichaFields.All.Count)
@@ -551,6 +704,7 @@ internal sealed class MainViewModel : Observable
         if (sender is RoleLineViewModel line)
         {
             _copied[line.Number - 1] = true;
+            _fieldsTyped = false;
             UpdateNext();
         }
     }
@@ -573,16 +727,119 @@ internal sealed class MainViewModel : Observable
         }
     }
 
-    private Task<bool> CompleteReportAsync()
+    private void OnWarrantChanged(object? sender, PropertyChangedEventArgs e)
     {
-        var missing = MissingReportData();
-        return missing.Count == 0 ? Task.FromResult(true) : _askReportData(missing);
+        if (e.PropertyName == nameof(WarrantRequestViewModel.CaseNumber))
+        {
+            FollowCase();
+        }
     }
+
+    // Con la casilla marcada, el informe cita la causa de la solicitud como investigación relacionada.
+    private void FollowCase() => Report.UseCase(IsWarrantNeeded ? Warrant.CaseNumber : string.Empty);
+
+    private void OnFieldEdited(object? sender, EventArgs e)
+    {
+        // Un dato corregido a mano cambia los mensajes y los documentos: lo que hubiera salido ya no vale.
+        if (!_filling)
+        {
+            _fieldsTyped = true;
+            _wentOut.Clear();
+        }
+
+        Regenerate();
+        OnWorkChanged();
+    }
+
+    private void OnDocumentWentOut(object? sender, EventArgs e)
+    {
+        if (sender is ExportableDocument document)
+        {
+            _wentOut.Add(document);
+        }
+
+        // Lo corregido en la ficha ha salido con el documento.
+        _fieldsTyped = false;
+        OnWorkChanged();
+    }
+
+    // Cuánto hay a medias decide qué botón es el protagonista y si queda algo que limpiar.
+    private void OnWorkChanged()
+    {
+        Notify(nameof(ReportIsPrimary));
+        Notify(nameof(SaveBothIsPrimary));
+        Notify(nameof(NewDocumentIsPrimary));
+        NewDocumentCommand.RaiseCanExecuteChanged();
+    }
+
+    private Task<bool> CompleteReportAsync() => AskAsync(MissingDataViewModel.ForReport(MissingReportData()));
+
+    private Task<bool> CompleteWarrantAsync() => AskAsync(MissingDataViewModel.ForWarrant(MissingWarrantData()));
+
+    // Lo escrito en el diálogo no toca nada hasta que se acepta; si se deja para luego, no se genera.
+    private async Task<bool> AskAsync(MissingDataViewModel missing)
+    {
+        if (missing.Data.Count == 0)
+        {
+            return true;
+        }
+
+        if (!await _dialogs.AskMissingDataAsync(missing).ConfigureAwait(true))
+        {
+            return false;
+        }
+
+        missing.Apply();
+        return true;
+    }
+
+    private IEnumerable<MissingDatum> ReportData() =>
+    [
+        new TextDatum("Agente resolutor", "Nombre [placa]", Report.Agent, value => Report.Agent = value),
+        new TextDatum("Solicitante", "Nombre [placa]", Report.Requester, value => Report.Requester = value),
+        .. RecognitionData(),
+    ];
+
+    private IEnumerable<MissingDatum> RecognitionData() =>
+    [
+        new TextDatum("Ticket", "Extraordinario / 0147", Report.Ticket, value => Report.Ticket = value),
+        new TextDatum("Coincidencia (%)", "De 0 a 100", Report.Match, value => Report.Match = value),
+    ];
+
+    private IEnumerable<MissingDatum> WarrantData() =>
+    [
+        new TextDatum("Número de causa", "Como figura en la causa", Warrant.CaseNumber, value => Warrant.CaseNumber = value),
+        new TextDatum("Fiscal solicitante", "Nombre y apellidos", Warrant.Prosecutor, value => Warrant.Prosecutor = value),
+        new TextDatum(
+            "Motivo y hechos",
+            "Qué pasó, cuándo y dónde, y por qué se pide la detención.",
+            Warrant.Facts,
+            value => Warrant.Facts = value,
+            isLong: true),
+        new ChargesDatum("Delitos", Warrant.Charges),
+    ];
+
+    private IEnumerable<MissingDatum> WantedPersonData() =>
+    [
+        new TextDatum(Name.Label, HintFor(Name), Warrant.FullName.Value, value => Give(Name, Warrant.FullName, value)),
+        new TextDatum(Code.Label, HintFor(Code), Warrant.Identification.Value, value => Give(Code, Warrant.Identification, value)),
+    ];
+
+    private IEnumerable<MissingDatum> FichaData() => Fields.Select(field => field == Gender
+        ? new TextDatum(field.Label, "", field.Value, value => field.Value = value, [Male, Female])
+        : new TextDatum(field.Label, HintFor(field), field.Value, value => field.Value = value));
 
     private string HintFor(EditableField field) =>
         field == Code ? "#ABCD"
         : field == Age || field == ActiveByC || field == Bolos || field == Arrests ? "Un número"
         : "Como sale en la ficha";
+
+    private Confirmation PersonMismatch() => new(
+        "El informe y la solicitud no nombran a la misma persona",
+        $"El informe dice «{Warrant.RecognitionPerson}» y la solicitud, «{Warrant.Person}». "
+        + "Si el nombre o el código no coinciden de un documento a otro, no queda claro a quién se busca.",
+        "Guardar de todos modos",
+        "Revisar");
 
     private void OnCopyFailed() =>
         ShowStatus("Otro programa tiene ocupado el portapapeles. Vuelve a copiar en un momento.", StatusKind.Warning);
@@ -591,6 +848,25 @@ internal sealed class MainViewModel : Observable
     {
         Status = message;
         StatusKind = kind;
+    }
+
+    // Un dato que piden los dos documentos se pregunta una sola vez: vale el primero que lo pide.
+    private static IReadOnlyList<MissingDatum> Unfilled(IEnumerable<MissingDatum> data) =>
+        [.. data.Where(datum => !datum.IsFilled).DistinctBy(datum => datum.Label)];
+
+    // El nombre y el código entran por la ficha, de donde los toman los dos documentos. Si la
+    // ficha ya los tiene y la solicitud no, es que se borraron en ella a mano: entonces van directos.
+    private static void Give(EditableField field, DerivedText text, string value)
+    {
+        if (field.Value.Trim().Length == 0)
+        {
+            field.Value = value;
+        }
+
+        if (text.Value.Trim().Length == 0)
+        {
+            text.Value = value;
+        }
     }
 
     private static string NormalizeCode(string text)

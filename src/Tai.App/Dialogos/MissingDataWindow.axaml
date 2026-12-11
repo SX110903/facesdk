@@ -1,0 +1,55 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Tai.App.ViewModels"
+        xmlns:controls="using:Tai.App.Controls"
+        x:Class="Tai.App.Dialogos.MissingDataWindow"
+        x:DataType="vm:MissingDataViewModel"
+        Title="{Binding WindowTitle}"
+        Icon="/Recursos/tai.ico"
+        Width="560" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Fondo}"
+        Foreground="{DynamicResource Texto}"
+        FontSize="14">
+
+  <StackPanel Margin="28,24" Spacing="20">
+    <StackPanel Spacing="6">
+      <TextBlock Classes="seccion" Text="{Binding Title}" />
+      <TextBlock Classes="subtitulo" Text="{Binding Subtitle}" />
+    </StackPanel>
+
+    <ScrollViewer MaxHeight="500" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+      <ItemsControl ItemsSource="{Binding Data}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="14" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.DataTemplates>
+          <DataTemplate x:DataType="vm:TextDatum">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="etiqueta" Text="{Binding Label}" />
+              <TextBox Text="{Binding Value}" Watermark="{Binding Hint}" Classes.largo="{Binding IsLong}"
+                       IsVisible="{Binding !HasChoices}" />
+              <ComboBox Classes="campo" ItemsSource="{Binding Choices}" SelectedItem="{Binding Value}"
+                        PlaceholderText="Elige uno" IsVisible="{Binding HasChoices}" />
+            </StackPanel>
+          </DataTemplate>
+          <DataTemplate x:DataType="vm:ChargesDatum">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="etiqueta" Text="{Binding Label}" />
+              <controls:ChargeSearch DataContext="{Binding Charges}" />
+              <controls:ChargeList DataContext="{Binding Charges}" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.DataTemplates>
+      </ItemsControl>
+    </ScrollViewer>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+      <Button Classes="suave" Content="Ahora no" IsCancel="True" Click="OnLaterClick" />
+      <Button Classes="principal" Content="{Binding Accept}" IsDefault="True" IsEnabled="{Binding IsComplete}"
+              Click="OnAcceptClick" />
+    </StackPanel>
+  </StackPanel>
+</Window>

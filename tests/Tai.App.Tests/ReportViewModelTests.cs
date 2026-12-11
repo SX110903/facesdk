@@ -226,17 +226,14 @@ public class ReportViewModelTests
     {
         using var bench = Workbench.WithCapture();
         await bench.ReadSampleAsync();
-        IReadOnlyList<ReportDatum>? asked = null;
-        bench.AskReportData = data =>
-        {
-            asked = data;
-            return Task.FromResult(false);
-        };
+        bench.Dialogs.Fill = _ => false;
 
         await bench.Report.CopyAsync();
 
         Assert.Null(bench.Clipboard.Image);
-        Assert.Equal(["Agente resolutor", "Solicitante", "Ticket", "Coincidencia (%)"], asked!.Select(datum => datum.Label));
+        var asked = Assert.Single(bench.Dialogs.Asked);
+        Assert.Equal(["Agente resolutor", "Solicitante", "Ticket", "Coincidencia (%)"], asked.Labels());
+        Assert.Equal("Generar el informe", asked.Accept);
         Assert.Equal("El informe se generará cuando tenga todos los datos.", bench.Report.Feedback);
         Assert.Equal(StatusKind.Info, bench.Main.StatusKind);
     });
@@ -248,13 +245,12 @@ public class ReportViewModelTests
         await bench.ReadSampleAsync();
         bench.Report.Agent = "Ana Ruiz [1234]";
         bench.Report.Requester = "Luis Vega";
-        bench.AskReportData = data =>
+        bench.Dialogs.Fill = missing =>
         {
-            Assert.Equal(["Ticket", "Coincidencia (%)"], data.Select(datum => datum.Label));
-            data.Single(datum => datum.Label == "Ticket").Value = " 4821 ";
-            data.Single(datum => datum.Label == "Coincidencia (%)").Value = "97";
-            new ReportDataViewModel(data).Apply();
-            return Task.FromResult(true);
+            Assert.Equal(["Ticket", "Coincidencia (%)"], missing.Labels());
+            missing.Text("Ticket").Value = " 4821 ";
+            missing.Text("Coincidencia (%)").Value = "97";
+            return true;
         };
 
         await bench.Report.CopyAsync();
@@ -300,6 +296,92 @@ public class ReportViewModelTests
         await bench.Report.UsePhotoAsync(() => Task.FromResult<byte[]?>([1, 2, 3, 4]));
         Assert.Equal(StatusKind.Error, bench.Main.StatusKind);
         Assert.True(bench.Report.HasPhoto);
+    });
+
+    [Fact]
+    public Task Knows_when_something_typed_has_not_gone_out_yet() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        var report = bench.Report;
+        var edits = 0;
+        report.Edited += (_, _) => edits++;
+        report.UseFicha(Marta);
+        report.UseCapture(SampleCapture.Png(), null);
+        Assert.False(report.HasPendingEdits);
+        Assert.Equal(0, edits);
+
+        report.Ticket = "4821";
+        Assert.True(report.HasPendingEdits);
+        Assert.Equal(1, edits);
+
+        await report.CopyAsync();
+        Assert.False(report.HasPendingEdits);
+
+        report.Observations.Value = "Notas a mano.";
+        Assert.True(report.HasPendingEdits);
+
+        await report.SavePngAsync(() => Task.FromResult<Stream>(new MemoryStream()), "informe.png");
+        Assert.False(report.HasPendingEdits);
+
+        await report.UsePhotoAsync(() => Task.FromResult<byte[]?>(SampleCapture.Png()));
+        Assert.True(report.HasPendingEdits);
+
+        report.Clear();
+        Assert.False(report.HasPendingEdits);
+    });
+
+    [Fact]
+    public Task What_another_capture_forgets_is_not_something_typed() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        await bench.ReadSampleAsync();
+        bench.Report.Ticket = "4821";
+        bench.Report.Match = "97";
+        bench.Report.RolesLink = "https://ejemplo.test/roles";
+        await bench.Report.CopyAsync();
+
+        await bench.ReadSampleAsync();
+
+        Assert.Equal("", bench.Report.Match);
+        Assert.Equal("", bench.Report.RolesLink);
+        Assert.False(bench.Report.HasPendingEdits);
+    });
+
+    [Fact]
+    public Task A_copy_that_fails_leaves_the_work_pending() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        bench.Report.Ticket = "4821";
+        bench.Clipboard.Busy = true;
+
+        await bench.Report.CopyAsync();
+
+        Assert.True(bench.Report.HasPendingEdits);
+    });
+
+    [Fact]
+    public Task Who_signs_is_remembered_and_is_not_work_of_the_case() => Ui.RunAsync(() =>
+    {
+        using var bench = Workbench.WithCapture();
+
+        bench.Report.Agent = "Ana Ruiz [1234]";
+        bench.Report.Requester = "Luis Vega";
+
+        Assert.False(bench.Report.HasPendingEdits);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Clearing_brings_back_the_hint_of_its_window() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        var hint = bench.Report.Feedback;
+        await bench.Report.CopyAsync();
+        Assert.NotEqual(hint, bench.Report.Feedback);
+
+        bench.Report.Clear();
+
+        Assert.Equal(hint, bench.Report.Feedback);
     });
 
     /// <summary>Deja leer el contenido después de que el informe cierre el flujo que se le dio.</summary>

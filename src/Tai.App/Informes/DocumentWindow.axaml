@@ -1,10 +1,9 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Tai.App.ViewModels"
-        xmlns:local="using:Tai.App.Informes"
-        x:Class="Tai.App.Informes.ReportWindow"
-        x:DataType="vm:ReportViewModel"
-        Title="Informe TI"
+        x:Class="Tai.App.Informes.DocumentWindow"
+        x:DataType="vm:ExportableDocument"
+        Title="{Binding Title}"
         Icon="/Recursos/tai.ico"
         Width="900" Height="1000" MinWidth="880" MinHeight="480"
         WindowStartupLocation="CenterOwner"
@@ -17,36 +16,34 @@
             BorderThickness="0,0,0,1" Padding="20,14">
       <DockPanel>
         <Button DockPanel.Dock="Left" Classes="principal" Command="{Binding CopyCommand}"
-                ToolTip.Tip="Copia el informe como imagen para pegarlo con Ctrl+V">
+                ToolTip.Tip="Copia el documento como imagen para pegarlo con Ctrl+V">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <PathIcon Data="{StaticResource IconoCopiar}" Width="15" Height="15" />
             <TextBlock Text="Copiar imagen" />
           </StackPanel>
         </Button>
         <Button DockPanel.Dock="Left" Margin="10,0,0,0" Click="OnSavePdfClick"
-                ToolTip.Tip="Guarda el informe como PDF de una página">
+                ToolTip.Tip="Guarda el documento como PDF de una página">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <PathIcon Data="{StaticResource IconoDocumento}" Width="15" Height="15" />
             <TextBlock Text="Guardar PDF…" />
           </StackPanel>
         </Button>
         <Button DockPanel.Dock="Left" Margin="10,0,0,0" Click="OnSavePngClick"
-                ToolTip.Tip="Guarda el informe como imagen PNG">
+                ToolTip.Tip="Guarda el documento como imagen PNG">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <PathIcon Data="{StaticResource IconoGuardar}" Width="15" Height="15" />
             <TextBlock Text="Guardar PNG…" />
           </StackPanel>
         </Button>
         <TextBlock Margin="18,0,0,0" VerticalAlignment="Center" Text="{Binding Feedback}" Classes="subtitulo"
-                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Feedback}" />
       </DockPanel>
     </Border>
 
     <ScrollViewer HorizontalScrollBarVisibility="Auto">
-      <!-- La sombra la pinta el borde de fuera, así el texto del informe no pierde nitidez. -->
-      <Border Margin="0,24" HorizontalAlignment="Center" Background="White" BoxShadow="0 4 28 0 #38000000">
-        <local:ReportPage />
-      </Border>
+      <!-- La sombra la pinta el borde de fuera, así el texto de la hoja no pierde nitidez. -->
+      <Border Name="Hoja" Margin="0,24" HorizontalAlignment="Center" Background="White" BoxShadow="0 4 28 0 #38000000" />
     </ScrollViewer>
   </DockPanel>
 </Window>

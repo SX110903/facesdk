@@ -35,7 +35,12 @@
     <StackPanel Spacing="8" IsVisible="{Binding NothingFound}">
       <TextBlock Classes="pista" TextWrapping="Wrap"
                  Text="No lo encuentro en el Código Penal que lleva Tai. Si el artículo es nuevo, añádelo a mano." />
-      <Button Classes="suave" HorizontalAlignment="Left" Content="Añadir a mano" Command="{Binding AddByHandCommand}" />
+      <Button Classes="suave" HorizontalAlignment="Left" Command="{Binding AddByHandCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <PathIcon Data="{StaticResource IconoMas}" Width="13" Height="13" />
+          <TextBlock Text="Añadir a mano" />
+        </StackPanel>
+      </Button>
     </StackPanel>
   </StackPanel>
 

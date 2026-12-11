@@ -12,7 +12,11 @@ internal sealed class EvidenceViewModel : Observable
         _kind = kind;
         IsRecognition = isRecognition;
         Description.PropertyChanged += (_, _) => Notify(nameof(IsBlank));
+        Description.Edited += (_, _) => Edited?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>El usuario ha cambiado el tipo, el enlace o la descripción.</summary>
+    public event EventHandler? Edited;
 
     /// <summary>El Informe TI que genera Tai con la solicitud: va siempre y no se puede quitar.</summary>
     public bool IsRecognition { get; }
@@ -41,6 +45,7 @@ internal sealed class EvidenceViewModel : Observable
             {
                 Notify(nameof(Heading));
                 Notify(nameof(IsBlank));
+                Edited?.Invoke(this, EventArgs.Empty);
             }
         }
     }
@@ -53,6 +58,7 @@ internal sealed class EvidenceViewModel : Observable
             if (Set(ref _link, value ?? string.Empty))
             {
                 Notify(nameof(IsBlank));
+                Edited?.Invoke(this, EventArgs.Empty);
             }
         }
     }

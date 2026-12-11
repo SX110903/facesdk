@@ -23,6 +23,7 @@
     <KeyBinding Gesture="Ctrl+NumPad4" Command="{Binding CopyLineCommand}" CommandParameter="4" />
     <KeyBinding Gesture="Ctrl+D5" Command="{Binding Report.CopyCommand}" />
     <KeyBinding Gesture="Ctrl+NumPad5" Command="{Binding Report.CopyCommand}" />
+    <KeyBinding Gesture="Ctrl+N" Command="{Binding NewDocumentCommand}" />
   </Window.KeyBindings>
 
   <Window.Styles>
@@ -128,15 +129,22 @@
 
   <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="32,24,32,28">
 
-    <!-- Cabecera -->
-    <DockPanel Grid.Row="0">
-      <Image DockPanel.Dock="Left" Source="/Recursos/tai.png" Width="44" Height="44"
+    <!-- Cabecera: los botones miden lo que piden y el subtítulo se queda con el resto. -->
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
+      <Image Grid.Column="0" Source="/Recursos/tai.png" Width="44" Height="44"
              RenderOptions.BitmapInterpolationMode="HighQuality" VerticalAlignment="Center" />
-      <StackPanel DockPanel.Dock="Left" Margin="16,0,0,0" VerticalAlignment="Center" Spacing="2">
+      <StackPanel Grid.Column="1" Margin="16,0,16,0" VerticalAlignment="Center" Spacing="2">
         <TextBlock Classes="titulo" Text="Tai" />
         <TextBlock Classes="subtitulo" Text="Pega la ficha del MDC y copia los cuatro mensajes del reconocimiento facial." />
       </StackPanel>
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <Button Classes.principal="{Binding NewDocumentIsPrimary}" Command="{Binding NewDocumentCommand}" Margin="0,0,6,0"
+                ToolTip.Tip="Limpia la ficha, los mensajes y los documentos para empezar otro caso (Ctrl+N)">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Data="{StaticResource IconoNuevo}" />
+            <TextBlock Text="Nuevo documento" />
+          </StackPanel>
+        </Button>
         <Button Classes="suave" Click="OnReportProblemClick"
                 ToolTip.Tip="Copia un informe de diagnóstico sin datos de la ficha y abre la página para contarlo">
           <StackPanel Orientation="Horizontal" Spacing="8">
@@ -152,7 +160,7 @@
           </StackPanel>
         </ToggleButton>
       </StackPanel>
-    </DockPanel>
+    </Grid>
 
     <!-- Plantilla -->
     <Border Grid.Row="1" Classes="tarjeta" Margin="0,18,0,0" Padding="22,18" IsVisible="{Binding ShowTemplate}">
@@ -244,8 +252,9 @@
       </Grid>
 
       <!-- Ficha, mensajes e informe -->
-      <ScrollViewer Grid.Column="2" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
-        <StackPanel Spacing="24">
+      <!-- El hueco de la barra va en el panel y no en el ScrollViewer: así todas las tarjetas miden lo mismo. -->
+      <ScrollViewer Name="Columna" Grid.Column="2" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="24" Margin="0,0,6,0">
 
           <Border Classes="tarjeta">
             <StackPanel Spacing="16">
@@ -272,7 +281,17 @@
                 <controls:FieldBox Grid.Row="2" Grid.Column="2" DataContext="{Binding Ethnicity}" />
                 <controls:FieldBox Grid.Row="2" Grid.Column="4" DataContext="{Binding Residence}" />
 
-                <Grid Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="5" ColumnDefinitions="*,14,*,14,*,24,Auto">
+                <Grid Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="5">
+                  <Grid.ColumnDefinitions>
+                    <!-- «ByC activos» es la etiqueta más larga de la fila: con la ventana estrecha su columna no baja de lo que mide. -->
+                    <ColumnDefinition Width="*" MinWidth="78" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="24" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
                   <controls:FieldBox Grid.Column="0" DataContext="{Binding ActiveByC}" />
                   <controls:FieldBox Grid.Column="2" DataContext="{Binding Bolos}" />
                   <controls:FieldBox Grid.Column="4" DataContext="{Binding Arrests}" />
@@ -288,7 +307,7 @@
             <DockPanel Margin="4,0">
               <TextBlock Classes="seccion" Text="Mensajes para el chat" />
               <TextBlock Classes="pista" Text="Cópialos en orden y pégalos en el juego. También con Ctrl+1 a Ctrl+4."
-                         HorizontalAlignment="Right" VerticalAlignment="Center" />
+                         Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
             </DockPanel>
             <ItemsControl ItemsSource="{Binding Lines}">
               <ItemsControl.ItemsPanel>
@@ -366,31 +385,53 @@
                            ToolTip.Tip="La captura de los roles subida a Imgur u otra web." />
                 </StackPanel>
 
-                <DockPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="5">
-                  <Button DockPanel.Dock="Left" Classes="principal" Command="{Binding CopyCommand}" ToolTip.Tip="Ctrl+5">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <PathIcon Data="{StaticResource IconoCopiar}" />
-                      <TextBlock Text="Copiar informe" />
-                    </StackPanel>
-                  </Button>
-                  <Button DockPanel.Dock="Left" Margin="10,0,0,0" Click="OnSavePdfClick"
-                          ToolTip.Tip="Guarda el informe como PDF de una página">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <PathIcon Data="{StaticResource IconoDocumento}" />
-                      <TextBlock Text="Guardar PDF…" />
-                    </StackPanel>
-                  </Button>
-                  <Button DockPanel.Dock="Left" Margin="10,0,0,0" Click="OnReportClick">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <PathIcon Data="{StaticResource IconoImagen}" />
-                      <TextBlock Text="Ver informe" />
-                    </StackPanel>
-                  </Button>
-                  <TextBlock Classes="pista" Margin="16,0,0,0" VerticalAlignment="Center"
+                <StackPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="5" Spacing="12">
+                  <WrapPanel ItemSpacing="10" LineSpacing="10">
+                    <Button Command="{Binding CopyCommand}" ToolTip.Tip="Ctrl+5"
+                            Classes.principal="{Binding $parent[Window].((vm:MainViewModel)DataContext).ReportIsPrimary}">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource IconoCopiar}" />
+                        <TextBlock Text="Copiar informe" />
+                      </StackPanel>
+                    </Button>
+                    <Button Click="OnSavePdfClick" ToolTip.Tip="Guarda el informe como PDF de una página">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource IconoDocumento}" />
+                        <TextBlock Text="Guardar PDF…" />
+                      </StackPanel>
+                    </Button>
+                    <Button Click="OnReportClick">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource IconoImagen}" />
+                        <TextBlock Text="Ver informe" />
+                      </StackPanel>
+                    </Button>
+                  </WrapPanel>
+                  <TextBlock Classes="pista"
                              Text="Copiado sale como imagen para pegar con Ctrl+V. En «Ver informe» puedes cambiar cualquier campo o la foto." />
-                </DockPanel>
+                </StackPanel>
               </Grid>
             </Border>
+
+            <Border Classes="tarjeta" Padding="22,16">
+              <DockPanel>
+                <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsWarrantNeeded}" Content="Es para una Búsqueda y Captura"
+                          Foreground="{DynamicResource Texto}" FontWeight="SemiBold"
+                          ToolTip.Tip="Además del informe, prepara la Solicitud de Orden de Busca y Captura de la misma persona." />
+                <TextBlock Classes="pista" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+                           Text="Tai prepara también la solicitud y guarda los dos PDF juntos." />
+              </DockPanel>
+            </Border>
+          </StackPanel>
+
+          <StackPanel Spacing="12" IsVisible="{Binding IsWarrantNeeded}">
+            <DockPanel Margin="4,0">
+              <TextBlock Classes="seccion" Text="Solicitud de Búsqueda y Captura" />
+              <TextBlock Classes="pista" Text="Con la persona del informe; lo demás es de cada causa."
+                         Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </DockPanel>
+            <!-- La tarjeta se monta la primera vez que se marca la casilla. -->
+            <ContentControl Name="Solicitud" />
           </StackPanel>
 
         </StackPanel>

@@ -9,6 +9,9 @@ internal sealed class DerivedText : Observable
     private string _value = string.Empty;
     private bool _edited;
 
+    /// <summary>Lo ha cambiado el usuario, no la ficha.</summary>
+    public event EventHandler? Edited;
+
     public string Value
     {
         get => _value;
@@ -17,6 +20,7 @@ internal sealed class DerivedText : Observable
             if (Set(ref _value, value ?? string.Empty))
             {
                 _edited = true;
+                Edited?.Invoke(this, EventArgs.Empty);
             }
         }
     }

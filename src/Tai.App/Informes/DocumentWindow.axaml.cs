@@ -8,37 +8,46 @@ using Tai.App.ViewModels;
 
 namespace Tai.App.Informes;
 
-public partial class ReportWindow : Window
+/// <summary>
+/// La ventana de un documento: su hoja, que se edita tal como va a salir, y los botones para
+/// copiarla o guardarla. Es la misma para el informe y para la solicitud.
+/// </summary>
+public partial class DocumentWindow : Window
 {
-    private readonly ReportViewModel _report;
+    private readonly ExportableDocument _document;
     private readonly IClipboardAccess _clipboard;
 
-    internal ReportWindow(ReportViewModel report, IClipboardAccess clipboard)
+    internal DocumentWindow(ExportableDocument document, IClipboardAccess clipboard)
     {
         InitializeComponent();
-        _report = report;
+        _document = document;
         _clipboard = clipboard;
-        DataContext = report;
+        DataContext = document;
+        Hoja.Child = DocumentPage.For(document);
 
         if (Screens.Primary is { } screen)
         {
             Height = Math.Min(Height, (screen.WorkingArea.Height / screen.Scaling) - 40);
         }
 
-        DragDrop.SetAllowDrop(this, true);
-        AddHandler(DragDrop.DragOverEvent, OnDragOver);
-        AddHandler(DragDrop.DropEvent, OnDrop);
-        AddHandler(KeyDownEvent, OnKeyDownTunnel, RoutingStrategies.Tunnel);
+        // Pegar o arrastrar una imagen solo tiene sentido en el documento que lleva foto.
+        if (document is IPhotoHolder)
+        {
+            DragDrop.SetAllowDrop(this, true);
+            AddHandler(DragDrop.DragOverEvent, OnDragOver);
+            AddHandler(DragDrop.DropEvent, OnDrop);
+            AddHandler(KeyDownEvent, OnKeyDownTunnel, RoutingStrategies.Tunnel);
+        }
     }
 
-    private async void OnSavePngClick(object? sender, RoutedEventArgs e) => await DocumentFiles.SavePngAsync(this, _report);
+    private async void OnSavePngClick(object? sender, RoutedEventArgs e) => await DocumentFiles.SavePngAsync(this, _document);
 
-    private async void OnSavePdfClick(object? sender, RoutedEventArgs e) => await DocumentFiles.SavePdfAsync(this, _report);
+    private async void OnSavePdfClick(object? sender, RoutedEventArgs e) => await DocumentFiles.SavePdfAsync(this, _document);
 
     // Ctrl+V con una imagen copiada cambia la foto; con texto, pega en el campo como siempre.
     private async void OnKeyDownTunnel(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.V || e.KeyModifiers != KeyModifiers.Control)
+        if (e.Key != Key.V || e.KeyModifiers != KeyModifiers.Control || _document is not IPhotoHolder holder)
         {
             return;
         }
@@ -51,7 +60,7 @@ public partial class ReportWindow : Window
             return;
         }
 
-        await _report.UsePhotoAsync(_clipboard.GetImageAsync);
+        await holder.UsePhotoAsync(_clipboard.GetImageAsync);
     }
 
     private void OnDragOver(object? sender, DragEventArgs e)
@@ -63,9 +72,9 @@ public partial class ReportWindow : Window
     private async void OnDrop(object? sender, DragEventArgs e)
     {
         e.Handled = true;
-        if (DroppedImage(e) is { } path)
+        if (DroppedImage(e) is { } path && _document is IPhotoHolder holder)
         {
-            await _report.UsePhotoAsync(() => Task.FromResult<byte[]?>(CaptureSource.FromFile(path)));
+            await holder.UsePhotoAsync(() => Task.FromResult<byte[]?>(CaptureSource.FromFile(path)));
         }
     }
 

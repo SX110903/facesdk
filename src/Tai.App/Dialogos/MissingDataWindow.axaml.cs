@@ -3,17 +3,17 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Tai.App.ViewModels;
 
-namespace Tai.App.Informes;
+namespace Tai.App.Dialogos;
 
-/// <summary>Pide de una vez lo que le falta al informe. Devuelve true al cerrarse si se puede generar.</summary>
-public partial class ReportDataWindow : Window
+/// <summary>
+/// Pide de una vez lo que les falta a los documentos que se van a generar. Devuelve true al
+/// cerrarse si el usuario acepta; lo escrito lo aplica quien la abre, no la ventana.
+/// </summary>
+public partial class MissingDataWindow : Window
 {
-    private readonly ReportDataViewModel _data;
-
-    internal ReportDataWindow(ReportDataViewModel data)
+    internal MissingDataWindow(MissingDataViewModel data)
     {
         InitializeComponent();
-        _data = data;
         DataContext = data;
     }
 
@@ -23,11 +23,7 @@ public partial class ReportDataWindow : Window
         this.GetVisualDescendants().OfType<Control>().FirstOrDefault(c => c is TextBox or ComboBox && c.IsVisible)?.Focus();
     }
 
-    private void OnGenerateClick(object? sender, RoutedEventArgs e)
-    {
-        _data.Apply();
-        Close(true);
-    }
+    private void OnAcceptClick(object? sender, RoutedEventArgs e) => Close(true);
 
     private void OnLaterClick(object? sender, RoutedEventArgs e) => Close(false);
 }

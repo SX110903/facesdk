@@ -176,6 +176,25 @@
         <Style Selector="^.revisar:pointerover /template/ Border#PART_BorderElement">
           <Setter Property="BorderBrush" Value="{DynamicResource Ambar}" />
         </Style>
+
+        <!-- «largo» para un texto de varias líneas, como los hechos de una solicitud. -->
+        <Style Selector="^.largo">
+          <Setter Property="AcceptsReturn" Value="True" />
+          <Setter Property="TextWrapping" Value="Wrap" />
+          <Setter Property="MinHeight" Value="96" />
+          <Setter Property="MaxHeight" Value="220" />
+          <Setter Property="VerticalContentAlignment" Value="Top" />
+          <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+        </Style>
+
+        <!-- «discreto» para lo que ya está escrito y solo se retoca: parece texto hasta que se pasa por encima. -->
+        <Style Selector="^.discreto">
+          <Setter Property="Background" Value="Transparent" />
+          <Setter Property="BorderBrush" Value="Transparent" />
+          <Setter Property="Padding" Value="8,5" />
+          <Setter Property="MinHeight" Value="32" />
+          <Setter Property="FontSize" Value="14" />
+        </Style>
       </ControlTheme>
 
       <ControlTheme x:Key="{x:Type CheckBox}" TargetType="CheckBox">
@@ -327,6 +346,38 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="16" />
     <Setter Property="Padding" Value="22" />
+  </Style>
+
+  <!-- Un aviso que conviene leer antes de seguir, en ámbar como los campos por revisar. -->
+  <Style Selector="Border.atencion">
+    <Setter Property="Background" Value="{DynamicResource AmbarFondo}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AmbarBorde}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="14,12" />
+  </Style>
+  <Style Selector="Border.atencion PathIcon">
+    <Setter Property="Data" Value="{StaticResource IconoAviso}" />
+    <Setter Property="Foreground" Value="{DynamicResource AmbarTexto}" />
+  </Style>
+
+  <!-- Una fila de una lista que se edita: un delito, una prueba. -->
+  <Style Selector="Border.fila">
+    <Setter Property="BorderBrush" Value="{DynamicResource Borde}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="12,10" />
+  </Style>
+
+  <!-- Lista corta para elegir uno de unos pocos valores, con el aspecto de un campo de texto. -->
+  <Style Selector="ComboBox.campo">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="Background" Value="{DynamicResource SuperficieAlta}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Borde}" />
   </Style>
 
   <Style Selector="ProgressBar.lectura">

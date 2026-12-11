@@ -1,15 +1,18 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Tai.App.Dialogos;
 using Tai.App.Informes;
 using Tai.App.Ocr;
 using Tai.App.Platform;
 using Tai.App.Settings;
 using Tai.App.Tests.Muestras;
 using Tai.App.ViewModels;
+using Tai.Core.Penal;
 using Tai.Core.Tests;
 using MainWindow = Tai.App.MainWindow;
 using TaiApp = Tai.App.App;
@@ -23,6 +26,9 @@ namespace Tai.Capturas;
 /// </summary>
 internal static class Program
 {
+    // Lo que tardan en acabar las transiciones de color de los botones y los campos.
+    private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(350);
+
     private static readonly MdcCapture Dario = new()
     {
         Name = "Dario Fuentes",
@@ -72,9 +78,12 @@ internal static class Program
             Application.Current!.RequestedThemeVariant = ThemeVariant.Light;
             await CaptureReadAsync(settingsPath, sample, Path.Combine(output, "tai-ficha.png"), Path.Combine(output, "ventana-informe.png"), Path.Combine(output, "informe-ti.png")).ConfigureAwait(true);
             await CaptureReportDataAsync(settingsPath, sample, Path.Combine(output, "datos-informe.png")).ConfigureAwait(true);
+            await CaptureWarrantAsync(settingsPath, sample, Path.Combine(output, "tai-solicitud.png"), Path.Combine(output, "datos-documentos.png"), Path.Combine(output, "ventana-solicitud.png")).ConfigureAwait(true);
+            await CaptureFinishedAsync(settingsPath, sample, Path.Combine(output, "tai-terminado.png"), Path.Combine(output, "pregunta.png")).ConfigureAwait(true);
 
             Application.Current.RequestedThemeVariant = ThemeVariant.Dark;
             await CaptureReadAsync(settingsPath, sample, Path.Combine(output, "tai-oscuro.png"), reportWindowPath: null, reportImagePath: null).ConfigureAwait(true);
+            await CaptureWarrantAsync(settingsPath, sample, Path.Combine(output, "tai-solicitud-oscuro.png"), dialogPath: null, requestWindowPath: null, corroborated: false).ConfigureAwait(true);
             return 0;
         }
         finally
@@ -84,13 +93,12 @@ internal static class Program
     }
 
     // La primera vez: sin captura y con la tarjeta que pide el nombre del agente.
-    private static Task CaptureStartAsync(string settingsPath, string imagePath)
+    private static async Task CaptureStartAsync(string settingsPath, string imagePath)
     {
         var window = new MainWindow(new ReadingEngine(() => new SampleRecognizer(Dario)), new SettingsSession(new SettingsStore(settingsPath)));
         window.Show();
-        Save(window, imagePath);
+        await SaveAsync(window, imagePath).ConfigureAwait(true);
         window.Close();
-        return Task.CompletedTask;
     }
 
     private static async Task CaptureReadAsync(string settingsPath, string sample, string imagePath, string? reportWindowPath, string? reportImagePath)
@@ -103,13 +111,13 @@ internal static class Program
         main.Report.Ticket = "4821";
         main.Report.Match = "97 %";
         await main.Lines[0].CopyAsync().ConfigureAwait(true);
-        Save(window, imagePath);
+        await SaveAsync(window, imagePath).ConfigureAwait(true);
 
         if (reportWindowPath is not null)
         {
-            var report = new ReportWindow(main.Report, new NoClipboard());
+            var report = new DocumentWindow(main.Report, new NoClipboard());
             report.Show();
-            Save(report, reportWindowPath);
+            await SaveAsync(report, reportWindowPath).ConfigureAwait(true);
             report.Close();
         }
 
@@ -135,15 +143,100 @@ internal static class Program
         window.Show();
         await window.ViewModel.LoadFileAsync(sample).ConfigureAwait(true);
 
-        var dialog = new ReportDataWindow(new ReportDataViewModel(window.ViewModel.MissingReportData()));
+        var dialog = new MissingDataWindow(MissingDataViewModel.ForReport(window.ViewModel.MissingReportData()));
         dialog.Show();
-        Save(dialog, imagePath);
+        await SaveAsync(dialog, imagePath).ConfigureAwait(true);
         dialog.Close();
         window.Close();
     }
 
-    private static void Save(Avalonia.Controls.Window window, string path)
+    // Con la casilla de la busca y captura marcada y la columna bajada hasta la tarjeta de la solicitud.
+    // Sin más prueba que el informe, la tarjeta enseña el aviso de que hace falta otra.
+    private static async Task CaptureWarrantAsync(string settingsPath, string sample, string imagePath, string? dialogPath, string? requestWindowPath, bool corroborated = true)
     {
+        var window = new MainWindow(new ReadingEngine(() => new SampleRecognizer(Dario)), new SettingsSession(new SettingsStore(settingsPath))) { Height = 1560 };
+        window.Show();
+
+        var main = window.ViewModel;
+        await main.LoadFileAsync(sample).ConfigureAwait(true);
+        main.Report.Ticket = "4821";
+        main.Report.Match = "97 %";
+        main.IsWarrantNeeded = true;
+
+        if (dialogPath is not null)
+        {
+            // Lo que pregunta «Guardar los dos PDF…» antes de escribir nada de la causa, con un delito elegido y el buscador a medias.
+            var missing = MissingDataViewModel.ForBoth(main.MissingDataForBoth());
+            var charges = missing.Data.OfType<ChargesDatum>().Single().Charges;
+            charges.Add(PenalCode.Find("8.7")!);
+            charges.Search = "robo";
+            var dialog = new MissingDataWindow(missing);
+            dialog.Show();
+            await SaveAsync(dialog, dialogPath).ConfigureAwait(true);
+            dialog.Close();
+        }
+
+        var warrant = main.Warrant;
+        warrant.Prosecutor = "Elena Soto";
+        warrant.CaseNumber = "SADJ-2026-0101";
+        warrant.Facts = "La noche del 10/12/2026 dos agentes fueron emboscados en Joshua Road. El autor huyó en un vehículo sin matrícula y no ha sido localizado.";
+        warrant.Charges.Add(PenalCode.Find("8.7")!);
+        warrant.Charges.Add(PenalCode.Find("9.2")!);
+        if (corroborated)
+        {
+            warrant.EvidenceKinds[1].IsChecked = true;
+            warrant.Evidence[1].Link = "https://ejemplo.test/video";
+            warrant.Evidence[1].Description.Value = "Grabación de la cámara corporal de uno de los agentes: se ve al autor de frente.";
+        }
+
+        Dispatcher.UIThread.RunJobs();
+        window.Columna.ScrollToEnd();
+        await SaveAsync(window, imagePath).ConfigureAwait(true);
+
+        if (requestWindowPath is not null)
+        {
+            var request = new DocumentWindow(warrant, new NoClipboard());
+            request.Show();
+            await SaveAsync(request, requestWindowPath).ConfigureAwait(true);
+            request.Close();
+        }
+
+        window.Close();
+    }
+
+    // Con los mensajes copiados y el informe guardado, «Nuevo documento» es el botón protagonista.
+    // Y lo que pregunta si queda algo a medias.
+    private static async Task CaptureFinishedAsync(string settingsPath, string sample, string imagePath, string questionPath)
+    {
+        var window = new MainWindow(new ReadingEngine(() => new SampleRecognizer(Dario)), new SettingsSession(new SettingsStore(settingsPath)));
+        window.Show();
+
+        var main = window.ViewModel;
+        await main.LoadFileAsync(sample).ConfigureAwait(true);
+        main.Report.Ticket = "4821";
+        main.Report.Match = "97 %";
+        foreach (var line in main.Lines)
+        {
+            await line.CopyAsync().ConfigureAwait(true);
+        }
+
+        await main.Report.SavePdfAsync(() => Task.FromResult<Stream>(new MemoryStream()), main.Report.SuggestedFileName("pdf")).ConfigureAwait(true);
+        await SaveAsync(window, imagePath).ConfigureAwait(true);
+
+        // Con algo escrito después de guardar, «Nuevo documento» pregunta antes de tirarlo.
+        main.Report.Ticket = "4822";
+        var asking = main.StartOverAsync();
+        Dispatcher.UIThread.RunJobs();
+        var question = window.OwnedWindows.OfType<ConfirmWindow>().Single();
+        await SaveAsync(question, questionPath).ConfigureAwait(true);
+        question.Close();
+        await asking.ConfigureAwait(true);
+        window.Close();
+    }
+
+    private static async Task SaveAsync(Window window, string path)
+    {
+        await Task.Delay(Settle).ConfigureAwait(true);
         Dispatcher.UIThread.RunJobs();
         using var frame = window.CaptureRenderedFrame()
             ?? throw new InvalidOperationException("La ventana no ha dibujado nada: " + path);

@@ -55,6 +55,18 @@ internal sealed class WarrantRequestViewModel : ExportableDocument
         Evidence.Add(_recognitionEvidence);
         Evidence.CollectionChanged += OnEvidenceChanged;
         _recognitionEvidence.PropertyChanged += OnEvidenceItemChanged;
+        _recognitionEvidence.Edited += OnEvidenceEdited;
+        Charges.Changed += (_, _) => MarkEdited();
+        foreach (var text in new[] { Date, SignDate, FullName, Identification, LastAddress })
+        {
+            text.Edited += (_, _) => MarkEdited();
+        }
+
+        foreach (var text in new[] { FullName, Identification })
+        {
+            text.PropertyChanged += (_, _) => NotifyAgreement();
+        }
+
         EvidenceKinds = [.. WarrantRequest.EvidenceKinds.Select(kind => new EvidenceKindOption(kind, Evidence))];
         NumberEvidence();
 
@@ -104,58 +116,58 @@ internal sealed class WarrantRequestViewModel : ExportableDocument
     public string CaseNumber
     {
         get => _caseNumber;
-        set => Set(ref _caseNumber, value ?? string.Empty);
+        set => SetCaseData(ref _caseNumber, value ?? string.Empty);
     }
 
     public string LegalBasis
     {
         get => _legalBasis;
-        set => Set(ref _legalBasis, value ?? string.Empty);
+        set => SetCaseData(ref _legalBasis, value ?? string.Empty);
     }
 
     public string Alias
     {
         get => _alias;
-        set => Set(ref _alias, value ?? string.Empty);
+        set => SetCaseData(ref _alias, value ?? string.Empty);
     }
 
     public string BirthDate
     {
         get => _birthDate;
-        set => Set(ref _birthDate, value ?? string.Empty);
+        set => SetCaseData(ref _birthDate, value ?? string.Empty);
     }
 
     public string Nationality
     {
         get => _nationality;
-        set => Set(ref _nationality, value ?? string.Empty);
+        set => SetCaseData(ref _nationality, value ?? string.Empty);
     }
 
     public string Facts
     {
         get => _facts;
-        set => Set(ref _facts, value ?? string.Empty);
+        set => SetCaseData(ref _facts, value ?? string.Empty);
     }
 
     /// <summary>Detención y puesta a disposición del tribunal: lo que se pide siempre.</summary>
     public bool Detention
     {
         get => _detention;
-        set => Set(ref _detention, value);
+        set => SetCaseData(ref _detention, value);
     }
 
     /// <summary>Autorización de allanamiento para localizar a la persona.</summary>
     public bool HomeSearch
     {
         get => _homeSearch;
-        set => Set(ref _homeSearch, value);
+        set => SetCaseData(ref _homeSearch, value);
     }
 
     /// <summary>Emisión de alertas a las unidades policiales.</summary>
     public bool Alerts
     {
         get => _alerts;
-        set => Set(ref _alerts, value);
+        set => SetCaseData(ref _alerts, value);
     }
 
     public DerivedText Date { get; } = new();
@@ -181,9 +193,24 @@ internal sealed class WarrantRequestViewModel : ExportableDocument
     /// </summary>
     public bool NeedsCorroboration => !Evidence.Any(item => !item.IsRecognition && !item.IsBlank);
 
+    /// <summary>A quién nombra la solicitud: «Marta Ibáñez Cano #ZT4R».</summary>
+    public string Person => $"{FullName.Value.Trim()} {Identification.Value.Trim()}".Trim();
+
+    /// <summary>A quién nombra el informe que la acompaña.</summary>
+    public string RecognitionPerson => $"{RecognitionName} {_recognition.Id.Value.Trim()}".Trim();
+
+    /// <summary>
+    /// La solicitud y el informe nombran a la misma persona. Dejan de hacerlo cuando el nombre o
+    /// el código se cambian a mano en uno de los dos, y entonces ya no queda claro a quién se busca.
+    /// </summary>
+    public bool AgreesWithRecognition =>
+        string.Equals(Person, RecognitionPerson, StringComparison.OrdinalIgnoreCase);
+
     public ICommand AddEvidenceCommand { get; }
 
     public ICommand RemoveEvidenceCommand { get; }
+
+    private string RecognitionName => $"{_recognition.FirstName.Value} {_recognition.LastName.Value}".Trim();
 
     public override string SuggestedFileName(string extension) =>
         FileName($"Solicitud de Busca y Captura {FullName.Value} {Identification.Value}", extension);
@@ -197,14 +224,22 @@ internal sealed class WarrantRequestViewModel : ExportableDocument
     /// </summary>
     public void UseCapture()
     {
-        Alias = string.Empty;
-        BirthDate = string.Empty;
-        Nationality = string.Empty;
+        Set(ref _alias, string.Empty, nameof(Alias));
+        Set(ref _birthDate, string.Empty, nameof(BirthDate));
+        Set(ref _nationality, string.Empty, nameof(Nationality));
         ForgetPerson();
         FollowRecognition();
     }
 
-    public override void Clear()
+    // La fecha es la del día en que se genera, salvo que se haya escrito otra a mano.
+    protected override void Refresh()
+    {
+        var today = WarrantRequest.SignDate(DateTimeOffset.Now);
+        Date.Follow(today);
+        SignDate.Follow(today);
+    }
+
+    protected override void ClearCase()
     {
         CaseNumber = string.Empty;
         LegalBasis = WarrantRequest.LegalBasis;
@@ -221,14 +256,6 @@ internal sealed class WarrantRequestViewModel : ExportableDocument
         _recognitionEvidence.Link = string.Empty;
         UseCapture();
         ResetDates();
-    }
-
-    // La fecha es la del día en que se genera, salvo que se haya escrito otra a mano.
-    protected override void Refresh()
-    {
-        var today = WarrantRequest.SignDate(DateTimeOffset.Now);
-        Date.Follow(today);
-        SignDate.Follow(today);
     }
 
     protected override string Missing()
@@ -266,11 +293,19 @@ internal sealed class WarrantRequestViewModel : ExportableDocument
     // El nombre y el código son los del informe: así no pueden salir distintos en un documento y en otro.
     private void FollowRecognition()
     {
-        var name = $"{_recognition.FirstName.Value} {_recognition.LastName.Value}".Trim();
+        var name = RecognitionName;
         FullName.Follow(name);
         Identification.Follow(_recognition.Id.Value);
         _recognitionEvidence.Description.Follow(WarrantRequest.RecognitionSummary(
             _recognition.Ticket, _recognition.Date.Value, _recognition.Match, name, _recognition.Id.Value));
+        NotifyAgreement();
+    }
+
+    private void NotifyAgreement()
+    {
+        Notify(nameof(Person));
+        Notify(nameof(RecognitionPerson));
+        Notify(nameof(AgreesWithRecognition));
     }
 
     private void ResetDates()
@@ -301,15 +336,20 @@ internal sealed class WarrantRequestViewModel : ExportableDocument
         foreach (var removed in e.OldItems?.OfType<EvidenceViewModel>() ?? [])
         {
             removed.PropertyChanged -= OnEvidenceItemChanged;
+            removed.Edited -= OnEvidenceEdited;
         }
 
         foreach (var added in e.NewItems?.OfType<EvidenceViewModel>() ?? [])
         {
             added.PropertyChanged += OnEvidenceItemChanged;
+            added.Edited += OnEvidenceEdited;
         }
 
         NumberEvidence();
+        MarkEdited();
     }
+
+    private void OnEvidenceEdited(object? sender, EventArgs e) => MarkEdited();
 
     private void OnEvidenceItemChanged(object? sender, PropertyChangedEventArgs e)
     {

@@ -1,0 +1,129 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tai.App.ViewModels"
+             xmlns:controls="using:Tai.App.Controls"
+             x:Class="Tai.App.Controls.WarrantCard"
+             x:DataType="vm:MainViewModel">
+
+  <Border Classes="tarjeta" DataContext="{Binding Warrant}" x:DataType="vm:WarrantRequestViewModel">
+    <StackPanel Spacing="18">
+
+      <Grid ColumnDefinitions="2*,14,3*">
+        <StackPanel Grid.Column="0" Spacing="6">
+          <TextBlock Classes="etiqueta" Text="Número de causa" />
+          <TextBox Text="{Binding CaseNumber}"
+                   ToolTip.Tip="Como figura en la causa. El informe lo cita como investigación relacionada." />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Spacing="6">
+          <TextBlock Classes="etiqueta" Text="Fiscal solicitante" />
+          <TextBox Text="{Binding Prosecutor, UpdateSourceTrigger=LostFocus}" Classes.revisar="{Binding NeedsProsecutor}"
+                   Watermark="Nombre y apellidos"
+                   ToolTip.Tip="Quién firma la solicitud. Se guarda para la próxima vez." />
+        </StackPanel>
+      </Grid>
+
+      <StackPanel Spacing="6">
+        <TextBlock Classes="etiqueta" Text="Motivo y hechos" />
+        <TextBox Classes="largo" Text="{Binding Facts}"
+                 Watermark="Qué pasó, cuándo y dónde, y por qué se pide la detención." />
+      </StackPanel>
+
+      <StackPanel Spacing="8">
+        <TextBlock Classes="etiqueta" Text="Delitos" />
+        <controls:ChargeSearch DataContext="{Binding Charges}" />
+        <controls:ChargeList DataContext="{Binding Charges}" />
+      </StackPanel>
+
+      <StackPanel Spacing="10">
+        <TextBlock Classes="etiqueta" Text="Pruebas" />
+        <ItemsControl ItemsSource="{Binding EvidenceKinds}" Margin="2,0,0,2">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel ItemSpacing="22" LineSpacing="10" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:EvidenceKindOption">
+              <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Name}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <ItemsControl ItemsSource="{Binding Evidence}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:EvidenceViewModel">
+              <Border Classes="fila">
+                <StackPanel Spacing="8">
+                  <DockPanel MinHeight="30">
+                    <Button DockPanel.Dock="Right" Classes="suave" Padding="9" IsVisible="{Binding CanRemove}"
+                            ToolTip.Tip="Quitar esta prueba"
+                            Command="{Binding $parent[ItemsControl].((vm:WarrantRequestViewModel)DataContext).RemoveEvidenceCommand}"
+                            CommandParameter="{Binding}">
+                      <PathIcon Data="{StaticResource IconoCerrar}" Width="12" Height="12" />
+                    </Button>
+                    <TextBlock DockPanel.Dock="Right" Classes="pista" VerticalAlignment="Center"
+                               Text="La genera Tai y va siempre la primera" IsVisible="{Binding IsRecognition}" />
+                    <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="2,0,0,0" />
+                  </DockPanel>
+                  <TextBox Text="{Binding Link}" Watermark="Enlace donde está subida" />
+                  <TextBox Text="{Binding Description.Value}" TextWrapping="Wrap" AcceptsReturn="True"
+                           Watermark="Qué se ve o qué acredita" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <Border Classes="atencion" IsVisible="{Binding NeedsCorroboration}">
+        <Grid ColumnDefinitions="Auto,*">
+          <PathIcon Grid.Column="0" Margin="0,2,10,0" VerticalAlignment="Top" />
+          <TextBlock Grid.Column="1" TextWrapping="Wrap" FontSize="13.5" LineHeight="20"
+                     Text="El reconocimiento facial no es prueba autónoma: la identificación se debe corroborar con otros elementos. Marca al menos otra prueba y cuenta qué acredita." />
+        </Grid>
+      </Border>
+
+      <Border Classes="atencion" IsVisible="{Binding !AgreesWithRecognition}">
+        <Grid ColumnDefinitions="Auto,*">
+          <PathIcon Grid.Column="0" Margin="0,2,10,0" VerticalAlignment="Top" />
+          <TextBlock Grid.Column="1" TextWrapping="Wrap" FontSize="13.5" LineHeight="20"
+                     Text="El nombre o el código de la solicitud no son los del informe. Revísalos en «Ver solicitud» o en «Ver informe» para que los dos documentos nombren a la misma persona." />
+        </Grid>
+      </Border>
+
+      <StackPanel Spacing="12">
+        <WrapPanel ItemSpacing="10" LineSpacing="10">
+          <Button Classes.principal="{Binding $parent[controls:WarrantCard].((vm:MainViewModel)DataContext).SaveBothIsPrimary}"
+                  Command="{Binding $parent[controls:WarrantCard].((vm:MainViewModel)DataContext).SaveBothCommand}"
+                  ToolTip.Tip="Guarda el Informe TI y la solicitud en la carpeta que elijas">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource IconoDocumentos}" />
+              <TextBlock Text="Guardar los dos PDF…" />
+            </StackPanel>
+          </Button>
+          <Button Click="OnViewClick">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource IconoImagen}" />
+              <TextBlock Text="Ver solicitud" />
+            </StackPanel>
+          </Button>
+          <Button Command="{Binding CopyCommand}" ToolTip.Tip="Copia la solicitud como imagen para pegarla con Ctrl+V">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource IconoCopiar}" />
+              <TextBlock Text="Copiar solicitud" />
+            </StackPanel>
+          </Button>
+        </WrapPanel>
+        <TextBlock Classes="pista"
+                   Text="Si pegas otra ficha, la causa, los hechos y los delitos se quedan: una causa puede tener varios buscados. En «Ver solicitud» puedes cambiar cualquier otro campo." />
+      </StackPanel>
+
+    </StackPanel>
+  </Border>
+
+</UserControl>

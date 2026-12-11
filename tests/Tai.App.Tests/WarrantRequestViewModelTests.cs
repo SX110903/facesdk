@@ -281,4 +281,213 @@ public class WarrantRequestViewModelTests
         Assert.Equal(WarrantRequest.SignDate(DateTimeOffset.Now), bench.Warrant.Date.Value);
         Assert.Equal("01/01/2026", bench.Warrant.SignDate.Value);
     });
+
+    [Fact]
+    public Task Lists_what_the_request_is_missing_in_the_order_it_is_asked() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+
+        Assert.Equal(
+            ["Número de causa", "Fiscal solicitante", "Motivo y hechos", "Delitos", "Ticket", "Coincidencia (%)", "Nombre", "Código"],
+            bench.Main.MissingWarrantData().Select(datum => datum.Label));
+
+        await bench.ReadSampleAsync();
+        bench.Warrant.Prosecutor = "Elena Soto";
+        bench.Report.Ticket = "4821";
+
+        Assert.Equal(
+            ["Número de causa", "Motivo y hechos", "Delitos", "Coincidencia (%)"],
+            bench.Main.MissingWarrantData().Select(datum => datum.Label));
+    });
+
+    [Fact]
+    public Task Copying_asks_for_what_the_request_lacks_and_waits_if_it_is_left_for_later() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        await bench.ReadSampleAsync();
+        bench.Dialogs.Fill = _ => false;
+
+        await bench.Warrant.CopyAsync();
+
+        var asked = Assert.Single(bench.Dialogs.Asked);
+        Assert.Equal("Generar la solicitud", asked.Accept);
+        Assert.Equal(
+            ["Número de causa", "Fiscal solicitante", "Motivo y hechos", "Delitos", "Ticket", "Coincidencia (%)"],
+            asked.Labels());
+        Assert.Null(bench.Clipboard.Image);
+        Assert.Equal("La solicitud se generará cuando tenga todos los datos.", bench.Warrant.Feedback);
+        Assert.Equal(StatusKind.Info, bench.Main.StatusKind);
+    });
+
+    [Fact]
+    public Task Copies_once_what_it_lacked_is_filled_in() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        await bench.ReadSampleAsync();
+        bench.Report.Ticket = "4821";
+        bench.Report.Match = "97";
+        bench.Dialogs.Fill = missing =>
+        {
+            missing.Text("Número de causa").Value = "SADJ-2026-0101";
+            missing.Text("Fiscal solicitante").Value = "Elena Soto";
+            missing.Text("Motivo y hechos").Value = "Emboscada a dos agentes en Joshua Road.";
+            missing.Charges().Add(PenalCode.Find("8.7")!);
+            return true;
+        };
+
+        await bench.Warrant.CopyAsync();
+
+        Assert.NotNull(bench.Clipboard.Image);
+        Assert.Equal("SADJ-2026-0101", bench.Warrant.CaseNumber);
+        Assert.Equal("Elena Soto", bench.Store.Load().Prosecutor);
+        Assert.Equal("Emboscada a dos agentes en Joshua Road.", bench.Warrant.Facts);
+        Assert.Single(bench.Warrant.Charges.Chosen);
+        Assert.Equal("Solicitud copiada como imagen. Pégala con Ctrl+V donde la entregues.", bench.Warrant.Feedback);
+    });
+
+    [Fact]
+    public Task The_person_asked_for_the_request_enters_through_the_ficha() => Ui.RunAsync(() =>
+    {
+        using var bench = Workbench.WithCapture();
+        var missing = MissingDataViewModel.ForWarrant(bench.Main.MissingWarrantData());
+
+        missing.Text("Nombre").Value = "Marta Ibáñez Cano";
+        missing.Text("Código").Value = "zt4r";
+        missing.Apply();
+
+        Assert.Equal("Marta Ibáñez Cano", bench.Main.Name.Value);
+        Assert.Equal("Marta", bench.Report.FirstName.Value);
+        Assert.Equal("#ZT4R", bench.Report.Id.Value);
+        Assert.Equal("Marta Ibáñez Cano", bench.Warrant.FullName.Value);
+        Assert.Equal("#ZT4R", bench.Warrant.Identification.Value);
+        Assert.True(bench.Warrant.AgreesWithRecognition);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task A_name_erased_in_the_request_is_asked_again_and_goes_straight_to_it() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        await bench.ReadSampleAsync();
+        bench.Warrant.FullName.Value = "";
+
+        var missing = MissingDataViewModel.ForWarrant(bench.Main.MissingWarrantData());
+        Assert.Contains("Nombre", missing.Labels());
+        Assert.DoesNotContain("Código", missing.Labels());
+
+        missing.Text("Nombre").Value = "Iker Soto Ruiz";
+        missing.Apply();
+
+        Assert.Equal("Iker Soto Ruiz", bench.Warrant.FullName.Value);
+        Assert.Equal("Iker Soto", bench.Main.Name.Value);
+    });
+
+    [Fact]
+    public Task Notices_when_it_stops_naming_the_person_of_the_report() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        await bench.ReadSampleAsync();
+        var warrant = bench.Warrant;
+        var announced = new List<string?>();
+        warrant.PropertyChanged += (_, e) => announced.Add(e.PropertyName);
+        Assert.True(warrant.AgreesWithRecognition);
+        Assert.Equal("Iker Soto #KQRT", warrant.Person);
+        Assert.Equal("Iker Soto #KQRT", warrant.RecognitionPerson);
+
+        warrant.FullName.Value = "Iker Sotelo";
+
+        Assert.False(warrant.AgreesWithRecognition);
+        Assert.Equal("Iker Sotelo #KQRT", warrant.Person);
+        Assert.Contains(nameof(WarrantRequestViewModel.AgreesWithRecognition), announced);
+
+        warrant.FullName.Value = "IKER SOTO";
+        Assert.True(warrant.AgreesWithRecognition);
+
+        announced.Clear();
+        bench.Report.Id.Value = "#KQRX";
+
+        Assert.True(warrant.AgreesWithRecognition);
+        Assert.Equal("#KQRX", warrant.Identification.Value);
+        Assert.Contains(nameof(WarrantRequestViewModel.RecognitionPerson), announced);
+    });
+
+    [Fact]
+    public Task Another_capture_makes_both_documents_agree_again() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        await bench.ReadSampleAsync();
+        bench.Warrant.Identification.Value = "#OTRO";
+        Assert.False(bench.Warrant.AgreesWithRecognition);
+
+        await bench.ReadSampleAsync();
+
+        Assert.True(bench.Warrant.AgreesWithRecognition);
+    });
+
+    [Fact]
+    public Task Knows_when_something_typed_has_not_gone_out_yet() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        var warrant = bench.Warrant;
+        var edits = 0;
+        warrant.Edited += (_, _) => edits++;
+        Assert.False(warrant.HasPendingEdits);
+
+        warrant.CaseNumber = "SADJ-2026-0101";
+        Assert.True(warrant.HasPendingEdits);
+        Assert.Equal(1, edits);
+
+        await warrant.CopyAsync();
+        Assert.False(warrant.HasPendingEdits);
+
+        warrant.Charges.Add(PenalCode.Find("8.7")!);
+        Assert.True(warrant.HasPendingEdits);
+
+        await warrant.SavePdfAsync(() => Task.FromResult<Stream>(new MemoryStream()), "solicitud.pdf");
+        Assert.False(warrant.HasPendingEdits);
+
+        warrant.EvidenceKinds[0].IsChecked = true;
+        Assert.True(warrant.HasPendingEdits);
+
+        await warrant.CopyAsync();
+        warrant.Evidence[1].Link = "https://ejemplo.test/foto";
+        Assert.True(warrant.HasPendingEdits);
+
+        await warrant.CopyAsync();
+        warrant.LastAddress.Value = "Calle Alta 3, Vinewood";
+        Assert.True(warrant.HasPendingEdits);
+
+        warrant.Clear();
+        Assert.False(warrant.HasPendingEdits);
+    });
+
+    [Fact]
+    public Task What_comes_from_the_ficha_is_not_something_typed() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+
+        await bench.ReadSampleAsync();
+        bench.Report.Ticket = "4821";
+        await bench.Report.CopyAsync();
+        await bench.ReadSampleAsync();
+
+        Assert.False(bench.Warrant.HasPendingEdits);
+        Assert.False(bench.Report.HasPendingEdits);
+    });
+
+    [Fact]
+    public Task What_another_capture_forgets_is_not_something_typed_either() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        await bench.ReadSampleAsync();
+        bench.Warrant.Alias = "El Largo";
+        bench.Warrant.BirthDate = "04/02/1999";
+        bench.Warrant.Nationality = "Estadounidense";
+        await bench.Warrant.CopyAsync();
+
+        await bench.ReadSampleAsync();
+
+        Assert.Equal("", bench.Warrant.Alias);
+        Assert.False(bench.Warrant.HasPendingEdits);
+    });
 }

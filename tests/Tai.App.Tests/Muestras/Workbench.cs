@@ -10,7 +10,8 @@ namespace Tai.App.Tests.Muestras;
 
 /// <summary>
 /// Todo lo que necesita un modelo de la ventana para un test: carpeta temporal propia, ajustes
-/// en esa carpeta, portapapeles en memoria y un motor que lee la ficha simulada.
+/// en esa carpeta, portapapeles en memoria, diálogos que responden solos y un motor que lee la
+/// ficha simulada.
 /// </summary>
 internal sealed class Workbench : IDisposable
 {
@@ -21,7 +22,7 @@ internal sealed class Workbench : IDisposable
         Store = new SettingsStore(Path.Combine(directory, "ajustes.json"));
         Settings = new SettingsSession(Store);
         Engine = recognizer is null ? new ReadingEngine(MissingEngine.Load) : new ReadingEngine(() => recognizer);
-        Main = new MainViewModel(Engine, Settings, Clipboard, renderReports ? DocumentImage.Render : TinyImage, data => AskReportData(data));
+        Main = new MainViewModel(Engine, Settings, Clipboard, renderReports ? DocumentImage.Render : TinyImage, Dialogs);
     }
 
     public string Directory { get; }
@@ -34,8 +35,7 @@ internal sealed class Workbench : IDisposable
 
     public FakeClipboard Clipboard { get; } = new();
 
-    /// <summary>Hace de diálogo de datos del informe. De entrada acepta sin rellenar nada.</summary>
-    public Func<IReadOnlyList<ReportDatum>, Task<bool>> AskReportData { get; set; } = _ => Task.FromResult(true);
+    public FakeDialogs Dialogs { get; } = new();
 
     public ReadingEngine Engine { get; }
 

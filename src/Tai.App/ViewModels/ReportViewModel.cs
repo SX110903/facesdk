@@ -6,6 +6,7 @@ using Tai.App.Settings;
 using Tai.Core.Fichas;
 using Tai.Core.Informes;
 using Tai.Core.Ocr;
+using Tai.Core.Roles;
 
 namespace Tai.App.ViewModels;
 
@@ -15,7 +16,7 @@ namespace Tai.App.ViewModels;
 /// el ticket y el porcentaje. Todo lo demás lleva el valor de la web y se puede cambiar. Antes de
 /// generarlo se pide lo que falte, para que nunca salga con huecos.
 /// </summary>
-internal sealed class ReportViewModel : ExportableDocument
+internal sealed class ReportViewModel : ExportableDocument, IPhotoHolder
 {
     private static readonly Wording Phrases = new(
         Hint: "Haz clic en cualquier texto del informe para cambiarlo.",
@@ -40,6 +41,7 @@ internal sealed class ReportViewModel : ExportableDocument
     private bool _photoLoaded = true;
     private bool _hasCapture;
     private bool _newCapture = true;
+    private bool _investigationWritten;
 
     public ReportViewModel(
         SettingsSession settings,
@@ -51,6 +53,10 @@ internal sealed class ReportViewModel : ExportableDocument
     {
         _settings = settings;
         Date.Reset(TiReport.Date(DateTimeOffset.Now));
+        foreach (var text in FichaTexts.Append(Date))
+        {
+            text.Edited += (_, _) => MarkEdited();
+        }
     }
 
     public override string Title => "Informe Técnico TI";
@@ -78,55 +84,61 @@ internal sealed class ReportViewModel : ExportableDocument
     public string Ticket
     {
         get => _ticket;
-        set => Set(ref _ticket, value ?? string.Empty);
+        set => SetCaseData(ref _ticket, value ?? string.Empty);
     }
 
     public string Match
     {
         get => _match;
-        set => Set(ref _match, value ?? string.Empty);
+        set => SetCaseData(ref _match, value ?? string.Empty);
     }
 
     public string RolesLink
     {
         get => _rolesLink;
-        set => Set(ref _rolesLink, value ?? string.Empty);
+        set => SetCaseData(ref _rolesLink, value ?? string.Empty);
     }
 
     public string ResolverDepartment
     {
         get => _resolverDepartment;
-        set => Set(ref _resolverDepartment, value ?? string.Empty);
+        set => SetCaseData(ref _resolverDepartment, value ?? string.Empty);
     }
 
     public string RelatedInvestigation
     {
         get => _relatedInvestigation;
-        set => Set(ref _relatedInvestigation, value ?? string.Empty);
+        set
+        {
+            if (SetCaseData(ref _relatedInvestigation, value ?? string.Empty))
+            {
+                _investigationWritten = true;
+            }
+        }
     }
 
     public string Reason
     {
         get => _reason;
-        set => Set(ref _reason, value ?? string.Empty);
+        set => SetCaseData(ref _reason, value ?? string.Empty);
     }
 
     public string Study
     {
         get => _study;
-        set => Set(ref _study, value ?? string.Empty);
+        set => SetCaseData(ref _study, value ?? string.Empty);
     }
 
     public string StudyPlace
     {
         get => _studyPlace;
-        set => Set(ref _studyPlace, value ?? string.Empty);
+        set => SetCaseData(ref _studyPlace, value ?? string.Empty);
     }
 
     public string Resources
     {
         get => _resources;
-        set => Set(ref _resources, value ?? string.Empty);
+        set => SetCaseData(ref _resources, value ?? string.Empty);
     }
 
     public DerivedText Date { get; } = new();
@@ -146,6 +158,8 @@ internal sealed class ReportViewModel : ExportableDocument
 
     public bool HasPhoto => Photo is not null;
 
+    private IEnumerable<DerivedText> FichaTexts => [FirstName, LastName, Id, Caption, Observations];
+
     public override string SuggestedFileName(string extension) => FileName($"Informe TI {Caption.Value}", extension);
 
     /// <summary>
@@ -158,8 +172,8 @@ internal sealed class ReportViewModel : ExportableDocument
         ReplacePhotos(fichaPhoto, null);
         if (_hasCapture)
         {
-            Match = string.Empty;
-            RolesLink = string.Empty;
+            Set(ref _match, string.Empty, nameof(Match));
+            Set(ref _rolesLink, string.Empty, nameof(RolesLink));
         }
 
         _hasCapture = true;
@@ -167,28 +181,17 @@ internal sealed class ReportViewModel : ExportableDocument
         Date.Reset(TiReport.Date(DateTimeOffset.Now));
     }
 
-    public override void Clear()
+    /// <summary>
+    /// La investigación relacionada es la causa de la busca y captura que acompaña al informe
+    /// mientras no se escriba otra cosa a mano. Sin causa vuelve a su valor de partida.
+    /// </summary>
+    public void UseCase(string caseNumber)
     {
-        Ticket = string.Empty;
-        Match = string.Empty;
-        RolesLink = string.Empty;
-        ResolverDepartment = TiReport.ResolverDepartment;
-        RelatedInvestigation = TiReport.RelatedInvestigation;
-        Reason = TiReport.Reason;
-        Study = TiReport.Study;
-        StudyPlace = TiReport.StudyPlace;
-        Resources = TiReport.Resources;
-
-        ReplacePhotos(null, null);
-        _photoLoaded = true;
-        _hasCapture = false;
-        _newCapture = true;
-        foreach (var text in new[] { FirstName, LastName, Id, Caption, Observations })
+        if (!_investigationWritten)
         {
-            text.Reset(string.Empty);
+            var clean = ChatText.Clean(caseNumber);
+            Set(ref _relatedInvestigation, clean.Length > 0 ? clean : TiReport.RelatedInvestigation, nameof(RelatedInvestigation));
         }
-
-        Date.Reset(TiReport.Date(DateTimeOffset.Now));
     }
 
     public void UseFicha(Ficha ficha)
@@ -218,6 +221,7 @@ internal sealed class ReportViewModel : ExportableDocument
 
             using var stream = new MemoryStream(image, writable: false);
             ReplacePhotos(_fichaPhoto, new Bitmap(stream));
+            MarkEdited();
             Tell("Foto cambiada.", StatusKind.Success);
         }
         catch (InvalidCaptureException e)
@@ -232,6 +236,31 @@ internal sealed class ReportViewModel : ExportableDocument
 
     // La hora del informe es la de generarlo, salvo que el usuario la haya escrito a mano.
     protected override void Refresh() => Date.Follow(TiReport.Date(DateTimeOffset.Now));
+
+    protected override void ClearCase()
+    {
+        Ticket = string.Empty;
+        Match = string.Empty;
+        RolesLink = string.Empty;
+        ResolverDepartment = TiReport.ResolverDepartment;
+        RelatedInvestigation = TiReport.RelatedInvestigation;
+        _investigationWritten = false;
+        Reason = TiReport.Reason;
+        Study = TiReport.Study;
+        StudyPlace = TiReport.StudyPlace;
+        Resources = TiReport.Resources;
+
+        ReplacePhotos(null, null);
+        _photoLoaded = true;
+        _hasCapture = false;
+        _newCapture = true;
+        foreach (var text in FichaTexts)
+        {
+            text.Reset(string.Empty);
+        }
+
+        Date.Reset(TiReport.Date(DateTimeOffset.Now));
+    }
 
     protected override string Missing()
     {

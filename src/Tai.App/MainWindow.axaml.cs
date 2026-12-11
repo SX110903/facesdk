@@ -1,9 +1,12 @@
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Tai.App.Controls;
 using Tai.App.Diagnostico;
+using Tai.App.Dialogos;
 using Tai.App.Informes;
 using Tai.App.Input;
 using Tai.App.Ocr;
@@ -18,14 +21,15 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
     private readonly AvaloniaClipboard _clipboard;
+    private readonly Dictionary<ExportableDocument, DocumentWindow> _documents = [];
     private ClipboardWatcher? _clipboardWatcher;
-    private ReportWindow? _report;
 
     internal MainWindow(ReadingEngine engine, SettingsSession settings)
     {
         InitializeComponent();
         _clipboard = new AvaloniaClipboard(this);
-        _viewModel = new MainViewModel(engine, settings, _clipboard, DocumentImage.Render, AskReportDataAsync);
+        _viewModel = new MainViewModel(engine, settings, _clipboard, DocumentImage.Render, new WindowDialogs(this));
+        _viewModel.PropertyChanged += OnViewModelChanged;
         DataContext = _viewModel;
 
         DragDrop.SetAllowDrop(this, true);
@@ -78,24 +82,38 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnReportClick(object? sender, RoutedEventArgs e)
+    // La tarjeta de la solicitud no se monta hasta que se marca la casilla: quien solo quiere
+    // los mensajes o el informe no la paga al abrir Tai.
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (_report is null)
+        if (e.PropertyName != nameof(MainViewModel.IsWarrantNeeded) || !_viewModel.IsWarrantNeeded || Solicitud.Content is not null)
         {
-            _report = new ReportWindow(_viewModel.Report, _clipboard);
-            _report.Closed += (_, _) => _report = null;
-            _report.Show(this);
+            return;
         }
 
-        _report.Activate();
+        var card = new WarrantCard();
+        card.ViewRequested += (_, _) => ShowDocument(_viewModel.Warrant);
+        Solicitud.Content = card;
+    }
+
+    private void OnReportClick(object? sender, RoutedEventArgs e) => ShowDocument(_viewModel.Report);
+
+    // Cada documento tiene una sola ventana: si ya está abierta, se trae al frente.
+    private void ShowDocument(ExportableDocument document)
+    {
+        if (!_documents.TryGetValue(document, out var window))
+        {
+            window = new DocumentWindow(document, _clipboard);
+            window.Closed += (_, _) => _documents.Remove(document);
+            _documents.Add(document, window);
+            window.Show(this);
+        }
+
+        window.Activate();
     }
 
     private async void OnSavePdfClick(object? sender, RoutedEventArgs e) =>
         await DocumentFiles.SavePdfAsync(this, _viewModel.Report);
-
-    // El diálogo sale sobre la ventana desde la que se pidió el informe, sea esta o la del informe.
-    private Task<bool> AskReportDataAsync(IReadOnlyList<ReportDatum> data) =>
-        new ReportDataWindow(new ReportDataViewModel(data)).ShowDialog<bool>(_report is { IsActive: true } ? _report : this);
 
     private async void OnOpenClick(object? sender, RoutedEventArgs e)
     {

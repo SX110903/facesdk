@@ -8,10 +8,18 @@ internal sealed class SampleRecognizer(MdcCapture capture) : ITextRecognizer
 {
     public int Calls { get; private set; }
 
-    public Task<OcrPage> RecognizeAsync(byte[] image, ImagePreparation preparation, CancellationToken cancellationToken)
+    /// <summary>Si se pone, ninguna lectura termina antes que ella: para probar qué pasa con una a medias.</summary>
+    public Task? Gate { get; set; }
+
+    public async Task<OcrPage> RecognizeAsync(byte[] image, ImagePreparation preparation, CancellationToken cancellationToken)
     {
         Calls++;
-        return Task.FromResult(capture.ToPage());
+        if (Gate is { } gate)
+        {
+            await gate.ConfigureAwait(false);
+        }
+
+        return capture.ToPage();
     }
 
     public Task<OcrPage> RecognizeCompositeAsync(byte[] image, Composite composite, CancellationToken cancellationToken) =>
