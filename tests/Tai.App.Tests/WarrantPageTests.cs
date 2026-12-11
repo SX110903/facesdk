@@ -47,6 +47,26 @@ public class WarrantPageTests
     });
 
     [Fact]
+    public Task The_request_keeps_the_print_margins_and_the_courts_blank_ruling() => Ui.RunAsync(() =>
+    {
+        using var bench = Workbench.WithCapture();
+        using var sheet = Sheet.Exported(Filled(bench));
+
+        var position = sheet.Page.Child!.TranslatePoint(default, sheet.Page)!.Value;
+        Assert.InRange(position.X, 56, 57);
+        Assert.InRange(position.Y, 45, 46);
+        var sections = sheet.Seen<Border>().Where(border => border.Classes.Contains("barra")).ToList();
+        Assert.Equal(6, sections.Count);
+        Assert.All(sections, section => Assert.InRange(section.Bounds.Width, 680, 682));
+
+        var ruling = sheet.Page.FindControl<Border>("Resolucion")!;
+        Assert.Contains(ruling.GetVisualDescendants().OfType<TextBlock>(),
+            text => text.Text == "RESOLUCIÓN JUDICIAL (USO EXCLUSIVO DEL TRIBUNAL)");
+        Assert.Empty(ruling.GetVisualDescendants().OfType<TextBox>());
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task The_table_has_one_row_per_charge() => Ui.RunAsync(() =>
     {
         using var bench = Workbench.WithCapture();
@@ -139,14 +159,23 @@ public class WarrantPageTests
     {
         using var bench = Workbench.WithCapture();
 
-        using (var unsigned = Sheet.Exported(bench.Warrant))
+        using (var unsigned = Sheet.OnScreen(bench.Warrant))
         {
             Assert.Equal(["Pendiente de firma", "FISCAL SOLICITANTE"], unsigned.Signature());
+        }
+
+        using (var unsigned = Sheet.Exported(bench.Warrant))
+        {
+            Assert.Equal(["FISCAL SOLICITANTE"], unsigned.Signature());
         }
 
         bench.Warrant.Prosecutor = "Elena Soto";
         using var signed = Sheet.Exported(bench.Warrant);
         Assert.Equal(["Elena Soto", "FISCAL SOLICITANTE", "Elena Soto"], signed.Signature());
+        var signature = signed.Seen<TextBlock>().Single(text => text.Classes.Contains("rubrica"));
+        Assert.Equal(36, signature.FontSize);
+        bench.Warrant.Prosecutor = "Elena Soto del Castillo";
+        Assert.Equal(28, signature.FontSize);
         return Task.CompletedTask;
     });
 

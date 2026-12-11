@@ -22,6 +22,9 @@ public partial class WarrantPage : DocumentPage
 
     public WarrantPage() => InitializeComponent();
 
+    public static FuncValueConverter<string?, double> SignatureSize { get; } =
+        new(name => name?.Length > 20 ? 28 : 36);
+
     /// <summary>
     /// El icono de una prueba según su tipo, con el criterio de la web: los vídeos y las imágenes
     /// llevan el suyo y todo lo demás, el del enlace.

@@ -133,6 +133,7 @@
     -->
     <ControlTheme x:Key="Firma" TargetType="HeaderedContentControl">
       <Setter Property="Focusable" Value="False" />
+      <Setter Property="FontSize" Value="40" />
       <Setter Property="Width" Value="320" />
       <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="Template">
@@ -141,7 +142,7 @@
             <Panel Height="96">
               <Viewbox HorizontalAlignment="Center" VerticalAlignment="Center" StretchDirection="DownOnly">
                 <TextBlock Classes="rubrica" Text="{TemplateBinding Content}"
-                           FontFamily="avares://Tai/Recursos/Fuentes/Caveat.ttf#Caveat" FontSize="40"
+                           FontFamily="avares://Tai/Recursos/Fuentes/Caveat.ttf#Caveat" FontSize="{TemplateBinding FontSize}"
                            Foreground="{StaticResource Granate}" />
               </Viewbox>
               <TextBlock Name="Pendiente" Text="Pendiente de firma" HorizontalAlignment="Center" VerticalAlignment="Center"

@@ -6,7 +6,8 @@
                     x:Class="Tai.App.Informes.WarrantPage"
                     x:DataType="vm:WarrantRequestViewModel"
                     UseLayoutRounding="True"
-                    Width="794" Background="#FFFFFF" BorderBrush="#4DD4AF37" BorderThickness="1"
+                    Width="794" Background="#FFFFFF"
+                    TextElement.FontFamily="Segoe UI, Cantarell, Ubuntu, Noto Sans, DejaVu Sans"
                     TextElement.Foreground="#000000">
 
   <!-- Los colores, tamaños y textos son los de la plantilla de busca y captura de fiscalia-documento, tal como se imprime. -->
@@ -23,7 +24,6 @@
       <Setter Property="LineHeight" Value="20" />
     </Style>
     <Style Selector="TextBlock.rubrica">
-      <Setter Property="FontSize" Value="36" />
       <Setter Property="LetterSpacing" Value="0.72" />
     </Style>
     <!-- El margen a cero es por el tema de la app: el suyo para «etiqueta» descentraría el cargo. -->
@@ -34,6 +34,9 @@
     </Style>
     <Style Selector="TextBlock.firmante">
       <Setter Property="LineHeight" Value="16" />
+    </Style>
+    <Style Selector="local|WarrantPage:exportar HeaderedContentControl /template/ TextBlock#Pendiente">
+      <Setter Property="IsVisible" Value="False" />
     </Style>
 
     <Style Selector="TextBlock.apartado">
@@ -328,7 +331,8 @@
     </ControlTheme>
   </local:DocumentPage.Resources>
 
-  <StackPanel Margin="40">
+  <!-- Al imprimir, la web deja 15 mm a los lados y 12 mm arriba y abajo. -->
+  <StackPanel Margin="56.69,45.35">
 
     <TemplatedControl Theme="{StaticResource Membrete}" />
 
@@ -422,7 +426,7 @@
       <StackPanel>
         <Border Classes="tabla">
           <StackPanel>
-            <Grid ColumnDefinitions="48,184,*,128">
+            <Grid ColumnDefinitions="48,3*,7*,128">
               <Border Grid.Column="0" Classes="cabecera">
                 <TextBlock Text="N°" />
               </Border>
@@ -441,7 +445,7 @@
             <ItemsControl Name="Delitos" ItemsSource="{Binding Charges.Chosen}" ClipToBounds="False">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:ChargeViewModel">
-                  <Grid ColumnDefinitions="48,184,*,128">
+                  <Grid ColumnDefinitions="48,3*,7*,128">
                     <Border Grid.Column="0" Classes="celda numero">
                       <TextBlock Text="{Binding Number}" />
                     </Border>
@@ -467,7 +471,7 @@
             </ItemsControl>
 
             <!-- Sin delitos, la tabla sale con una fila en blanco, como la plantilla recién abierta. -->
-            <Grid ColumnDefinitions="48,184,*,128" IsVisible="{Binding !Charges.Chosen.Count}">
+            <Grid ColumnDefinitions="48,3*,7*,128" IsVisible="{Binding !Charges.Chosen.Count}">
               <Border Grid.Column="0" Classes="celda numero">
                 <TextBlock Text="1" />
               </Border>
@@ -602,12 +606,13 @@
     </StackPanel>
 
     <HeaderedContentControl Name="Firma" Theme="{StaticResource Firma}" Margin="0,49,0,0" Header="FISCAL SOLICITANTE"
+                            FontSize="{Binding Prosecutor, Converter={x:Static local:WarrantPage.SignatureSize}}"
                             Content="{Binding Prosecutor}" Classes.pendiente="{Binding NeedsProsecutor}" />
 
     <Separator Theme="{StaticResource AdornoTriple}" Margin="0,32,0,0" />
 
     <!-- Resolución judicial: la rellena el tribunal a mano y sale siempre en blanco. -->
-    <Border Margin="0,16,0,0" BorderBrush="{StaticResource Granate}" BorderThickness="2"
+    <Border Name="Resolucion" Margin="0,16,0,0" BorderBrush="{StaticResource Granate}" BorderThickness="2"
             Background="{StaticResource CremaMedia}" Padding="16">
       <StackPanel>
         <TextBlock Classes="tribunal" Text="RESOLUCIÓN JUDICIAL (USO EXCLUSIVO DEL TRIBUNAL)" />
