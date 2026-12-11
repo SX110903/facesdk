@@ -4,6 +4,10 @@ Aquí se apuntan los cambios de cada versión. El formato sigue [Keep a Changelo
 
 ## [Sin publicar]
 
+### Cambiado
+
+- La biblioteca del OCR para Windows lleva ficha de versión y descripción, y la compilación comprueba las sumas de lo que descarga.
+
 ## [2.0.1] - 2026-12-11
 
 ### Añadido
