@@ -21,7 +21,7 @@ internal sealed class Workbench : IDisposable
         Store = new SettingsStore(Path.Combine(directory, "ajustes.json"));
         Settings = new SettingsSession(Store);
         Engine = recognizer is null ? new ReadingEngine(MissingEngine.Load) : new ReadingEngine(() => recognizer);
-        Main = new MainViewModel(Engine, Settings, Clipboard, renderReports ? ReportImage.Render : TinyImage, data => AskReportData(data));
+        Main = new MainViewModel(Engine, Settings, Clipboard, renderReports ? DocumentImage.Render : TinyImage, data => AskReportData(data));
     }
 
     public string Directory { get; }
@@ -42,6 +42,8 @@ internal sealed class Workbench : IDisposable
     public MainViewModel Main { get; }
 
     public ReportViewModel Report => Main.Report;
+
+    public WarrantRequestViewModel Warrant => Main.Warrant;
 
     /// <summary>Con la ficha simulada como lectura. Hay que crearlo en el hilo de interfaz.</summary>
     public static Workbench WithCapture(MdcCapture? capture = null, bool renderReports = false) =>
@@ -66,8 +68,8 @@ internal sealed class Workbench : IDisposable
         }
     }
 
-    // Para los tests que copian el informe sin mirar la imagen: dibujar la página entera sería perder tiempo.
-    private static RenderTargetBitmap TinyImage(ReportViewModel report) =>
+    // Para los tests que copian un documento sin mirar la imagen: dibujar la hoja entera sería perder tiempo.
+    private static RenderTargetBitmap TinyImage(ExportableDocument document) =>
         new RenderTargetBitmap(new PixelSize(8, 8));
 
     private static string NewDirectory()

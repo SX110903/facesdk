@@ -10,11 +10,15 @@ public class SettingsStoreTests : IDisposable
 
     public SettingsStoreTests() => Directory.CreateDirectory(_directory);
 
+    private static UserSettings Sample { get; } = new(
+        new RoleTemplate("CaraMatch", "nacional"), "Ana Ruiz [1234]", "Luis Vega", "Fiscalía",
+        "Elena Soto", "Tribunal de Paleto", "Paleto Bay");
+
     [Fact]
     public void Saves_and_loads_the_same_settings()
     {
         var store = new SettingsStore(Path.Combine(_directory, "ajustes.json"));
-        var settings = new UserSettings(new RoleTemplate("CaraMatch", "nacional"), "Ana Ruiz [1234]", "Luis Vega", "Fiscalía");
+        var settings = Sample;
 
         Assert.True(store.Save(settings));
 
@@ -26,7 +30,7 @@ public class SettingsStoreTests : IDisposable
     {
         var store = new SettingsStore(Path.Combine(_directory, "ajustes.json"));
 
-        store.Save(new UserSettings(new RoleTemplate("CaraMatch", "nacional"), "Ana Ruiz [1234]", "Luis Vega", "Fiscalía"));
+        store.Save(Sample);
 
         var json = File.ReadAllText(store.FilePath);
         Assert.Contains("\"programa\": \"CaraMatch\"", json, StringComparison.Ordinal);
@@ -34,6 +38,19 @@ public class SettingsStoreTests : IDisposable
         Assert.Contains("\"agente\": \"Ana Ruiz [1234]\"", json, StringComparison.Ordinal);
         Assert.Contains("\"solicitante\": \"Luis Vega\"", json, StringComparison.Ordinal);
         Assert.Contains("\"departamentoSolicitante\": \"Fiscalía\"", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Remembers_who_asks_for_the_warrants_and_where()
+    {
+        var store = new SettingsStore(Path.Combine(_directory, "ajustes.json"));
+
+        store.Save(Sample);
+
+        var json = File.ReadAllText(store.FilePath);
+        Assert.Contains("\"fiscal\": \"Elena Soto\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"tribunal\": \"Tribunal de Paleto\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"lugarFirma\": \"Paleto Bay\"", json, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -56,6 +73,9 @@ public class SettingsStoreTests : IDisposable
         Assert.Equal("Ana Ruiz [1234]", settings.Agent);
         Assert.Equal("", settings.Requester);
         Assert.Equal("Fiscalía", settings.RequesterDepartment);
+        Assert.Equal("", settings.Prosecutor);
+        Assert.Equal(WarrantRequest.Court, settings.Court);
+        Assert.Equal(WarrantRequest.SignPlace, settings.SignPlace);
     }
 
     [Fact]

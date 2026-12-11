@@ -9,4 +9,8 @@
     <InternalsVisibleTo Include="Tai.Core.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Penal\codigo-penal.tsv" LogicalName="Tai.Core.Penal.codigo-penal.tsv" />
+  </ItemGroup>
+
 </Project>

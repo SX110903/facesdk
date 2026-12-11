@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Tai.App.ViewModels"
+             xmlns:penal="using:Tai.Core.Penal"
+             x:Class="Tai.App.Controls.ChargeSearch"
+             x:DataType="vm:ChargeSelection">
+
+  <StackPanel Spacing="8">
+    <TextBox Name="Buscador" Text="{Binding Search}" KeyDown="OnSearchKeyDown"
+             Watermark="Busca el delito por nombre o por número: «robo», «8.7»…" />
+
+    <ItemsControl ItemsSource="{Binding Matches}" IsVisible="{Binding HasMatches}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="4" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="penal:PenalArticle">
+          <Button Classes="suave" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                  ToolTip.Tip="{Binding Sanction}"
+                  Command="{Binding $parent[ItemsControl].((vm:ChargeSelection)DataContext).AddCommand}"
+                  CommandParameter="{Binding}">
+            <Grid ColumnDefinitions="72,*,Auto">
+              <TextBlock Grid.Column="0" FontWeight="SemiBold" Text="{Binding Number, StringFormat='Art. {0}'}" />
+              <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="2" Classes="pista" Margin="12,0,0,0" VerticalAlignment="Center"
+                         Text="{Binding SeverityName}" />
+            </Grid>
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <StackPanel Spacing="8" IsVisible="{Binding NothingFound}">
+      <TextBlock Classes="pista" TextWrapping="Wrap"
+                 Text="No lo encuentro en el Código Penal que lleva Tai. Si el artículo es nuevo, añádelo a mano." />
+      <Button Classes="suave" HorizontalAlignment="Left" Content="Añadir a mano" Command="{Binding AddByHandCommand}" />
+    </StackPanel>
+  </StackPanel>
+
+</UserControl>

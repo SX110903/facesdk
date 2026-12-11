@@ -5,15 +5,16 @@ using Tai.App.ViewModels;
 
 namespace Tai.App.Informes;
 
-/// <summary>Dibuja el informe en una imagen sin mostrarlo, con la misma página que se ve en la ventana.</summary>
-internal static class ReportImage
+/// <summary>Dibuja un documento en una imagen sin mostrarlo, con la misma hoja que se ve en su ventana.</summary>
+internal static class DocumentImage
 {
     // El doble de resolución, como el «Guardar PNG» de la web: se lee bien al ampliarlo.
     private const double Scale = 2;
 
-    public static Bitmap Render(ReportViewModel report)
+    public static Bitmap Render(ExportableDocument document)
     {
-        var page = new ReportPage { DataContext = report, IsExport = true };
+        var page = DocumentPage.For(document);
+        page.IsExport = true;
 
         // Los presentadores de contenido solo crean sus hijos dentro de un árbol lógico con raíz,
         // y la única raíz que hay es una ventana: esta no se muestra nunca y se cierra al terminar.

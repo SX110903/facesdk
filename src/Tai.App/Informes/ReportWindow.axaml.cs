@@ -31,9 +31,9 @@ public partial class ReportWindow : Window
         AddHandler(KeyDownEvent, OnKeyDownTunnel, RoutingStrategies.Tunnel);
     }
 
-    private async void OnSavePngClick(object? sender, RoutedEventArgs e) => await ReportFiles.SavePngAsync(this, _report);
+    private async void OnSavePngClick(object? sender, RoutedEventArgs e) => await DocumentFiles.SavePngAsync(this, _report);
 
-    private async void OnSavePdfClick(object? sender, RoutedEventArgs e) => await ReportFiles.SavePdfAsync(this, _report);
+    private async void OnSavePdfClick(object? sender, RoutedEventArgs e) => await DocumentFiles.SavePdfAsync(this, _report);
 
     // Ctrl+V con una imagen copiada cambia la foto; con texto, pega en el campo como siempre.
     private async void OnKeyDownTunnel(object? sender, KeyEventArgs e)

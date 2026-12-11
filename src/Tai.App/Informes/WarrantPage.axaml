@@ -1,0 +1,15 @@
+<local:DocumentPage xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="using:Tai.App.ViewModels"
+                    xmlns:local="using:Tai.App.Informes"
+                    x:Class="Tai.App.Informes.WarrantPage"
+                    x:DataType="vm:WarrantRequestViewModel"
+                    UseLayoutRounding="True"
+                    Width="794" Background="#FFFFFF" BorderBrush="#4DD4AF37" BorderThickness="1"
+                    TextElement.Foreground="#000000">
+  <StackPanel Margin="40">
+    <TextBlock Text="SOLICITUD DE ORDEN DE BUSCA Y CAPTURA" HorizontalAlignment="Center"
+               FontSize="18" FontWeight="Bold" Foreground="#8B0000" />
+    <TextBlock Margin="0,16,0,0" Text="{Binding FullName.Value}" Foreground="#8B0000" />
+  </StackPanel>
+</local:DocumentPage>

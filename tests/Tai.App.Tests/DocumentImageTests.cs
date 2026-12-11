@@ -5,7 +5,7 @@ using Tai.Core.Fichas;
 
 namespace Tai.App.Tests;
 
-public class ReportImageTests
+public class DocumentImageTests
 {
     [Fact]
     public Task Renders_the_a4_page_at_double_resolution() => Ui.RunAsync(() =>
@@ -13,7 +13,7 @@ public class ReportImageTests
         using var bench = Workbench.WithCapture();
         bench.Report.UseFicha(new Ficha { Name = "Marta Ibáñez", Code = "#ZT4R", Sex = Sex.Female, Age = 31 });
 
-        using var image = ReportImage.Render(bench.Report);
+        using var image = DocumentImage.Render(bench.Report);
 
         Assert.Equal(1588, image.PixelSize.Width);
         Assert.InRange(image.PixelSize.Height, 2000, 3200);
@@ -26,9 +26,22 @@ public class ReportImageTests
     {
         using var bench = Workbench.WithCapture();
 
-        using var image = ReportImage.Render(bench.Report);
+        using var image = DocumentImage.Render(bench.Report);
 
         Assert.Equal(1588, image.PixelSize.Width);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Renders_the_warrant_request_on_its_own_page() => Ui.RunAsync(() =>
+    {
+        using var bench = Workbench.WithCapture();
+        bench.Report.UseFicha(new Ficha { Name = "Marta Ibáñez", Code = "#ZT4R", Sex = Sex.Female, Age = 31 });
+
+        using var image = DocumentImage.Render(bench.Warrant);
+
+        Assert.Equal(1588, image.PixelSize.Width);
+        Assert.Equal(192, image.Dpi.X);
         return Task.CompletedTask;
     });
 

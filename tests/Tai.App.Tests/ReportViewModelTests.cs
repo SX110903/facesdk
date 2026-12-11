@@ -43,6 +43,56 @@ public class ReportViewModelTests
     });
 
     [Fact]
+    public Task Another_capture_forgets_the_match_of_the_previous_person() => Ui.RunAsync(() =>
+    {
+        using var bench = Workbench.WithCapture();
+        bench.Report.Ticket = "Extraordinario / 0147";
+        bench.Report.Match = "96";
+        bench.Report.RolesLink = "https://ejemplo.test/roles";
+
+        // Lo escrito antes de la primera captura es de esa persona y se queda.
+        bench.Report.UseCapture(SampleCapture.Png(), null);
+        Assert.Equal("96", bench.Report.Match);
+
+        bench.Report.UseCapture(SampleCapture.Png(), null);
+
+        Assert.Equal("Extraordinario / 0147", bench.Report.Ticket);
+        Assert.Equal("", bench.Report.Match);
+        Assert.Equal("", bench.Report.RolesLink);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Clearing_starts_another_case_and_keeps_who_signs() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        var report = bench.Report;
+        report.Agent = "Ana Ruiz [1234]";
+        report.UseFicha(Marta);
+        await report.UsePhotoAsync(() => Task.FromResult<byte[]?>(SampleCapture.Png()));
+        report.Ticket = "Extraordinario / 0147";
+        report.Match = "96";
+        report.Reason = "Otro motivo";
+        report.Observations.Value = "Notas a mano.";
+        Assert.True(report.HasPhoto);
+
+        report.Clear();
+
+        Assert.Equal("Ana Ruiz [1234]", report.Agent);
+        Assert.Equal("", report.Ticket);
+        Assert.Equal("", report.Match);
+        Assert.Equal(TiReport.Reason, report.Reason);
+        Assert.Equal("", report.FirstName.Value);
+        Assert.Equal("", report.Id.Value);
+        Assert.Equal("", report.Observations.Value);
+        Assert.False(report.HasPhoto);
+
+        report.UseFicha(Marta);
+
+        Assert.Equal(TiReport.Observations(Marta), report.Observations.Value);
+    });
+
+    [Fact]
     public Task Keeps_what_the_user_typed_until_the_next_capture() => Ui.RunAsync(() =>
     {
         using var bench = Workbench.WithCapture();

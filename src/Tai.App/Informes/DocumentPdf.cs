@@ -4,15 +4,15 @@ using SkiaSharp;
 namespace Tai.App.Informes;
 
 /// <summary>
-/// El informe como PDF de una sola página, con la misma imagen que se copia o se guarda como PNG,
-/// para que lo que se entrega sea idéntico sea cual sea el formato. La página mide lo que mide el informe.
+/// Un documento como PDF de una sola página, con la misma imagen que se copia o se guarda como PNG,
+/// para que lo que se entrega sea idéntico sea cual sea el formato. La página mide lo que mide el documento.
 /// </summary>
-internal static class ReportPdf
+internal static class DocumentPdf
 {
     // La página se diseñó a 96 píxeles por pulgada; el PDF se mide en puntos, 72 por pulgada.
     private const float PointsPerPixel = 72f / 96f;
 
-    public static void Write(Bitmap image, Stream destination)
+    public static void Write(Bitmap image, Stream destination, string title)
     {
         using var picture = Decode(image);
         var width = (float)image.Size.Width * PointsPerPixel;
@@ -21,7 +21,7 @@ internal static class ReportPdf
 
         using var document = SKDocument.CreatePdf(destination, new SKDocumentPdfMetadata
         {
-            Title = "Informe Técnico TI",
+            Title = title,
             Creator = "Tai",
             Creation = now,
             Modified = now,
@@ -38,6 +38,6 @@ internal static class ReportPdf
         using var png = new MemoryStream();
         image.Save(png);
         png.Position = 0;
-        return SKImage.FromEncodedData(png) ?? throw new IOException("No se ha podido preparar la imagen del informe.");
+        return SKImage.FromEncodedData(png) ?? throw new IOException("No se ha podido preparar la imagen del documento.");
     }
 }

@@ -116,7 +116,7 @@ internal static class Program
         if (reportImagePath is not null)
         {
             // La imagen que se copia o se guarda, a tamaño de pantalla para la documentación.
-            using var full = ReportImage.Render(main.Report);
+            using var full = DocumentImage.Render(main.Report);
             using var png = new MemoryStream();
             full.Save(png);
             png.Position = 0;

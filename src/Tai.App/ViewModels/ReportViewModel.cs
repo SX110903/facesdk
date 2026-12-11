@@ -1,7 +1,5 @@
 using System.Runtime.InteropServices;
-using System.Windows.Input;
 using Avalonia.Media.Imaging;
-using Tai.App.Informes;
 using Tai.App.Input;
 using Tai.App.Platform;
 using Tai.App.Settings;
@@ -17,13 +15,16 @@ namespace Tai.App.ViewModels;
 /// el ticket y el porcentaje. Todo lo demás lleva el valor de la web y se puede cambiar. Antes de
 /// generarlo se pide lo que falte, para que nunca salga con huecos.
 /// </summary>
-internal sealed class ReportViewModel : Observable
+internal sealed class ReportViewModel : ExportableDocument
 {
+    private static readonly Wording Phrases = new(
+        Hint: "Haz clic en cualquier texto del informe para cambiarlo.",
+        Copied: "Informe copiado como imagen. Pégalo con Ctrl+V donde lo entregues.",
+        CopiedIncomplete: "Informe copiado, pero le falta {0}. Pégalo con Ctrl+V.",
+        Pending: "El informe se generará cuando tenga todos los datos.",
+        SaveTitle: "Guardar el informe");
+
     private readonly SettingsSession _settings;
-    private readonly IClipboardAccess _clipboard;
-    private readonly Func<ReportViewModel, Bitmap> _render;
-    private readonly Action<string, StatusKind> _showStatus;
-    private readonly Func<Task<bool>> _complete;
 
     private string _ticket = string.Empty;
     private string _match = string.Empty;
@@ -34,28 +35,25 @@ internal sealed class ReportViewModel : Observable
     private string _study = TiReport.Study;
     private string _studyPlace = TiReport.StudyPlace;
     private string _resources = TiReport.Resources;
-    private string _feedback = "Haz clic en cualquier texto del informe para cambiarlo.";
     private Bitmap? _fichaPhoto;
     private Bitmap? _pastedPhoto;
-    private Bitmap? _lastCopied;
     private bool _photoLoaded = true;
+    private bool _hasCapture;
     private bool _newCapture = true;
 
     public ReportViewModel(
         SettingsSession settings,
         IClipboardAccess clipboard,
-        Func<ReportViewModel, Bitmap> render,
+        Func<ExportableDocument, Bitmap> render,
         Action<string, StatusKind> showStatus,
         Func<Task<bool>> complete)
+        : base(clipboard, render, showStatus, complete, Phrases)
     {
         _settings = settings;
-        _clipboard = clipboard;
-        _render = render;
-        _showStatus = showStatus;
-        _complete = complete;
         Date.Reset(TiReport.Date(DateTimeOffset.Now));
-        CopyCommand = new DelegateCommand(CopyAsync);
     }
+
+    public override string Title => "Informe Técnico TI";
 
     public string Agent
     {
@@ -148,29 +146,48 @@ internal sealed class ReportViewModel : Observable
 
     public bool HasPhoto => Photo is not null;
 
-    /// <summary>Lo último que ha pasado al copiar o guardar, para la ventana del informe.</summary>
-    public string Feedback
-    {
-        get => _feedback;
-        private set => Set(ref _feedback, value);
-    }
+    public override string SuggestedFileName(string extension) => FileName($"Informe TI {Caption.Value}", extension);
 
-    public ICommand CopyCommand { get; }
-
-    /// <summary>El nombre que se propone al guardar, con la extensión del formato elegido.</summary>
-    public string SuggestedFileName(string extension)
-    {
-        var name = $"Informe TI {Caption.Value}".Trim();
-        var invalid = Path.GetInvalidFileNameChars();
-        return new string(name.Where(c => !invalid.Contains(c)).ToArray()) + "." + extension;
-    }
-
-    /// <summary>Una captura nueva: se recorta su foto y los datos de la ficha vuelven a mandar.</summary>
+    /// <summary>
+    /// Una captura nueva: se recorta su foto y los datos de la ficha vuelven a mandar. Si ya
+    /// había otra, la coincidencia y el enlace de los roles eran de esa persona y se van con ella.
+    /// </summary>
     public void UseCapture(byte[] capture, Box? photo)
     {
         var fichaPhoto = photo is { } box ? TryCrop(capture, box) : null;
         ReplacePhotos(fichaPhoto, null);
+        if (_hasCapture)
+        {
+            Match = string.Empty;
+            RolesLink = string.Empty;
+        }
+
+        _hasCapture = true;
         _newCapture = true;
+        Date.Reset(TiReport.Date(DateTimeOffset.Now));
+    }
+
+    public override void Clear()
+    {
+        Ticket = string.Empty;
+        Match = string.Empty;
+        RolesLink = string.Empty;
+        ResolverDepartment = TiReport.ResolverDepartment;
+        RelatedInvestigation = TiReport.RelatedInvestigation;
+        Reason = TiReport.Reason;
+        Study = TiReport.Study;
+        StudyPlace = TiReport.StudyPlace;
+        Resources = TiReport.Resources;
+
+        ReplacePhotos(null, null);
+        _photoLoaded = true;
+        _hasCapture = false;
+        _newCapture = true;
+        foreach (var text in new[] { FirstName, LastName, Id, Caption, Observations })
+        {
+            text.Reset(string.Empty);
+        }
+
         Date.Reset(TiReport.Date(DateTimeOffset.Now));
     }
 
@@ -213,96 +230,17 @@ internal sealed class ReportViewModel : Observable
         }
     }
 
-    /// <summary>Pide lo que le falte al informe. False si el usuario lo deja para luego.</summary>
-    public async Task<bool> CompleteAsync()
-    {
-        if (await _complete().ConfigureAwait(true))
-        {
-            return true;
-        }
-
-        Tell("El informe se generará cuando tenga todos los datos.", StatusKind.Info);
-        return false;
-    }
-
-    public Task SavePngAsync(Func<Task<Stream>> open, string shownName) =>
-        SaveAsync(open, shownName, "PNG", (image, destination) => image.Save(destination));
-
-    public Task SavePdfAsync(Func<Task<Stream>> open, string shownName) =>
-        SaveAsync(open, shownName, "PDF", ReportPdf.Write);
-
-    private async Task SaveAsync(Func<Task<Stream>> open, string shownName, string format, Action<Bitmap, Stream> write)
-    {
-        try
-        {
-            using var image = Render();
-            using var destination = await open().ConfigureAwait(true);
-            write(image, destination);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            Tell($"No he podido guardar el {format}: " + e.Message, StatusKind.Error);
-            return;
-        }
-
-        var missing = Missing();
-        Tell(
-            missing.Length > 0 ? $"{format} guardado, pero le falta {missing}." : $"{format} guardado: " + shownName,
-            missing.Length > 0 ? StatusKind.Warning : StatusKind.Success);
-    }
-
-    public async Task CopyAsync()
-    {
-        if (!await CompleteAsync().ConfigureAwait(true))
-        {
-            return;
-        }
-
-        var image = Render();
-        try
-        {
-            await _clipboard.SetImageAsync(image).ConfigureAwait(true);
-        }
-        catch (ExternalException)
-        {
-            image.Dispose();
-            Tell("Otra aplicación tiene ocupado el portapapeles. Vuelve a intentarlo.", StatusKind.Error);
-            return;
-        }
-
-        // En Linux el portapapeles sirve la imagen desde aquí mientras Tai esté abierto: se guarda hasta la siguiente copia.
-        _lastCopied?.Dispose();
-        _lastCopied = image;
-
-        var missing = Missing();
-        Tell(
-            missing.Length > 0
-                ? $"Informe copiado, pero le falta {missing}. Pégalo con Ctrl+V."
-                : "Informe copiado como imagen. Pégalo con Ctrl+V donde lo entregues.",
-            missing.Length > 0 ? StatusKind.Warning : StatusKind.Success);
-    }
-
     // La hora del informe es la de generarlo, salvo que el usuario la haya escrito a mano.
-    private Bitmap Render()
-    {
-        Date.Follow(TiReport.Date(DateTimeOffset.Now));
-        return _render(this);
-    }
+    protected override void Refresh() => Date.Follow(TiReport.Date(DateTimeOffset.Now));
 
-    private string Missing()
+    protected override string Missing()
     {
         var missing = new List<string>();
         AddIfEmpty(Agent, "el agente resolutor");
         AddIfEmpty(Ticket, "el ticket");
         AddIfEmpty(Match, "la coincidencia");
         AddIfEmpty(Id.Value, "el ID");
-
-        return missing.Count switch
-        {
-            0 => "",
-            1 => missing[0],
-            _ => string.Join(", ", missing.Take(missing.Count - 1)) + " y " + missing[^1],
-        };
+        return Enumerate(missing);
 
         void AddIfEmpty(string value, string name)
         {
@@ -327,12 +265,6 @@ internal sealed class ReportViewModel : Observable
 
         Notify(property);
         Notify(nameof(NeedsAgent));
-    }
-
-    private void Tell(string message, StatusKind kind)
-    {
-        Feedback = message;
-        _showStatus(message, kind);
     }
 
     // Las fotos anteriores se liberan al cambiarlas; las que siguen en uso se conservan.

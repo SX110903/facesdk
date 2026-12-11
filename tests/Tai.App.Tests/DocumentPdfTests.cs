@@ -5,17 +5,17 @@ using Tai.Core.Fichas;
 
 namespace Tai.App.Tests;
 
-public class ReportPdfTests
+public class DocumentPdfTests
 {
     [Fact]
     public Task Writes_one_page_the_size_of_the_report() => Ui.RunAsync(() =>
     {
         using var bench = Workbench.WithCapture();
         bench.Report.UseFicha(new Ficha { Name = "Marta Ibáñez", Code = "#ZT4R", Sex = Sex.Female, Age = 31 });
-        using var image = ReportImage.Render(bench.Report);
+        using var image = DocumentImage.Render(bench.Report);
         using var pdf = new MemoryStream();
 
-        ReportPdf.Write(image, pdf);
+        DocumentPdf.Write(image, pdf, bench.Report.Title);
 
         var text = Encoding.Latin1.GetString(pdf.ToArray());
         Assert.StartsWith("%PDF-1.", text, StringComparison.Ordinal);

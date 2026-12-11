@@ -45,7 +45,10 @@ internal sealed class SettingsStore(string path)
                     new RoleTemplate(stored.Program ?? "", stored.Scope ?? ""),
                     ChatText.Clean(stored.Agent),
                     ChatText.Clean(stored.Requester),
-                    Or(ChatText.Clean(stored.RequesterDepartment), TiReport.RequesterDepartment));
+                    Or(ChatText.Clean(stored.RequesterDepartment), TiReport.RequesterDepartment),
+                    ChatText.Clean(stored.Prosecutor),
+                    Or(ChatText.Clean(stored.Court), WarrantRequest.Court),
+                    Or(ChatText.Clean(stored.SignPlace), WarrantRequest.SignPlace));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -67,6 +70,9 @@ internal sealed class SettingsStore(string path)
                 Agent = settings.Agent,
                 Requester = settings.Requester,
                 RequesterDepartment = settings.RequesterDepartment,
+                Prosecutor = settings.Prosecutor,
+                Court = settings.Court,
+                SignPlace = settings.SignPlace,
             }, Json.StoredSettings);
             return true;
         }
@@ -95,6 +101,15 @@ internal sealed class StoredSettings
 
     [JsonPropertyName("departamentoSolicitante")]
     public string? RequesterDepartment { get; set; }
+
+    [JsonPropertyName("fiscal")]
+    public string? Prosecutor { get; set; }
+
+    [JsonPropertyName("tribunal")]
+    public string? Court { get; set; }
+
+    [JsonPropertyName("lugarFirma")]
+    public string? SignPlace { get; set; }
 }
 
 [JsonSerializable(typeof(StoredSettings))]

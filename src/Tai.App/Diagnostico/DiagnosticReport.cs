@@ -128,11 +128,11 @@ internal static class DiagnosticReport
 
         // Ajustes aparte para no tocar los del usuario: el informe sale sin agente ni solicitante.
         var settings = new SettingsSession(new SettingsStore(Path.Combine(Path.GetTempPath(), "Tai", "diagnostico.json")));
-        var tiReport = new ReportViewModel(settings, new NoClipboard(), ReportImage.Render, (_, _) => { }, () => Task.FromResult(true));
+        var tiReport = new ReportViewModel(settings, new NoClipboard(), DocumentImage.Render, (_, _) => { }, () => Task.FromResult(true));
         tiReport.UseCapture(image, reading.Photo);
         tiReport.UseFicha(reading.Ficha);
 
-        using var rendered = ReportImage.Render(tiReport);
+        using var rendered = DocumentImage.Render(tiReport);
         rendered.Save(reportImagePath);
         report.AppendLine($"Informe TI: {Path.GetFileName(reportImagePath)} ({rendered.PixelSize.Width} x {rendered.PixelSize.Height} px)");
     }

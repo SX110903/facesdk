@@ -1,20 +1,16 @@
-<!--
-  La raíz es un Border y no un UserControl a propósito: un control con plantilla solo la
-  encuentra dentro de una ventana, y esta página también se dibuja suelta para la imagen.
-  Los colores van escritos aquí para que la página se vea igual con el tema oscuro.
--->
-<Border xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="using:Tai.App.ViewModels"
-        xmlns:local="using:Tai.App.Informes"
-        x:Class="Tai.App.Informes.ReportPage"
-        x:DataType="vm:ReportViewModel"
-        UseLayoutRounding="True"
-        Width="794" Background="#FFFFFF" BorderBrush="#4DD4AF37" BorderThickness="1"
-        TextElement.Foreground="#000000">
+<!-- Los colores van escritos aquí para que la hoja se vea igual con el tema oscuro. -->
+<local:DocumentPage xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="using:Tai.App.ViewModels"
+                    xmlns:local="using:Tai.App.Informes"
+                    x:Class="Tai.App.Informes.ReportPage"
+                    x:DataType="vm:ReportViewModel"
+                    UseLayoutRounding="True"
+                    Width="794" Background="#FFFFFF" BorderBrush="#4DD4AF37" BorderThickness="1"
+                    TextElement.Foreground="#000000">
 
   <!-- Los colores, tamaños y textos son los de la plantilla TI de fiscalia-documento. -->
-  <Border.Resources>
+  <local:DocumentPage.Resources>
     <SolidColorBrush x:Key="Granate" Color="#8B0000" />
     <SolidColorBrush x:Key="GranateTexto" Color="#B38B0000" />
     <SolidColorBrush x:Key="GranateSuave" Color="#998B0000" />
@@ -89,9 +85,9 @@
         <Setter Property="Background" Value="{StaticResource GranateFondoFoco}" />
       </Style>
     </ControlTheme>
-  </Border.Resources>
+  </local:DocumentPage.Resources>
 
-  <Border.Styles>
+  <local:DocumentPage.Styles>
     <Style Selector="Border.barra">
       <Setter Property="Background" Value="{StaticResource Granate}" />
       <Setter Property="Padding" Value="16,8" />
@@ -133,7 +129,7 @@
     <Style Selector="local|ReportPage:exportar :is(Control).soloPantalla">
       <Setter Property="IsVisible" Value="False" />
     </Style>
-  </Border.Styles>
+  </local:DocumentPage.Styles>
 
   <StackPanel Margin="40">
 
@@ -339,4 +335,4 @@
       </StackPanel>
     </Border>
   </StackPanel>
-</Border>
+</local:DocumentPage>

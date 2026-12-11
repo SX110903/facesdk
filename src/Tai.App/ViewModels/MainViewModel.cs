@@ -51,7 +51,7 @@ internal sealed class MainViewModel : Observable
         ReadingEngine engine,
         SettingsSession settings,
         IClipboardAccess clipboard,
-        Func<ReportViewModel, Bitmap> renderReport,
+        Func<ExportableDocument, Bitmap> render,
         Func<IReadOnlyList<ReportDatum>, Task<bool>> askReportData)
     {
         _engine = engine;
@@ -62,9 +62,10 @@ internal sealed class MainViewModel : Observable
             ? "Pega una captura de la Ficha Gubernamental con Ctrl+V, recórtala o arrástrala aquí."
             : "Pega una captura de la Ficha Gubernamental con Ctrl+V o arrástrala aquí.";
 
-        Report = new ReportViewModel(settings, clipboard, renderReport, ShowStatus, CompleteReportAsync);
+        Report = new ReportViewModel(settings, clipboard, render, ShowStatus, CompleteReportAsync);
         Report.UseFicha(CurrentFicha());
         Report.PropertyChanged += OnReportChanged;
+        Warrant = new WarrantRequestViewModel(settings, clipboard, render, ShowStatus, () => Task.FromResult(true), Report);
 
         foreach (var field in Fields)
         {
@@ -139,6 +140,8 @@ internal sealed class MainViewModel : Observable
     public ObservableCollection<RoleLineViewModel> Lines { get; }
 
     public ReportViewModel Report { get; }
+
+    public WarrantRequestViewModel Warrant { get; }
 
     public DelegateCommand PasteCommand { get; }
 
@@ -389,6 +392,7 @@ internal sealed class MainViewModel : Observable
             if (_currentRead == read)
             {
                 Report.UseCapture(capture.Image, reading.Photo);
+                Warrant.UseCapture();
                 Fill(reading, clock.Elapsed);
             }
         }
@@ -497,6 +501,7 @@ internal sealed class MainViewModel : Observable
         }
 
         Report.UseFicha(ficha);
+        Warrant.UseFicha(ficha);
         UpdateNext();
     }
 
