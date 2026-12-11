@@ -6,6 +6,12 @@ updates:
       interval: weekly
     commit-message:
       prefix: Dependencias
+    ignore:
+      # Avalonia 11 va con SkiaSharp 2.88 y Avalonia 12 con SkiaSharp 3: se suben juntas y a mano.
+      - dependency-name: Avalonia*
+        update-types: [version-update:semver-major]
+      - dependency-name: SkiaSharp*
+        update-types: [version-update:semver-major]
     groups:
       # El paquete Velopack de la app y la herramienta vpk de la CI tienen que ir a la misma versión.
       velopack:
