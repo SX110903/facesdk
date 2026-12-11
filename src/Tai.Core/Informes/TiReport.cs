@@ -18,9 +18,9 @@ public static class TiReport
     public const string StudyPlace = "Laboratorio Interno";
     public const string Resources = "Sistema ROC, MDC Report, DC., Registro de propiedades de los EE.UU.";
 
-    /// <summary>La fecha va siempre en UTC+0, como en la web, sea cual sea la hora del equipo.</summary>
+    /// <summary>Fecha y hora siempre en UTC+0, como en la web, sea cual sea la hora del equipo.</summary>
     public static string Date(DateTimeOffset now) =>
-        now.UtcDateTime.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        now.UtcDateTime.ToString("dd/MM/yyyy HH:mm 'UTC'", CultureInfo.InvariantCulture);
 
     /// <summary>La primera palabra del nombre; el resto es apellido, aunque sea compuesto.</summary>
     public static string FirstName(Ficha ficha) => SplitName(ficha).First;

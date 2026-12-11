@@ -1,4 +1,5 @@
 using System.Text;
+using Avalonia;
 using Tai.App.Input;
 using Tai.App.Tests.Muestras;
 using Tai.App.ViewModels;
@@ -158,6 +159,72 @@ public class ReportViewModelTests
 
         Assert.True(bench.Report.HasPhoto);
         Assert.InRange(bench.Report.Photo!.PixelSize.Width, 150, 260);
+    });
+
+    [Fact]
+    public Task Keeps_the_whole_photo_when_it_is_taller_than_wide() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+
+        await bench.ReadSampleAsync(photoHeight: 310);
+
+        Assert.Equal(new PixelSize(SampleCapture.PhotoWidth, 310), bench.Report.Photo!.PixelSize);
+    });
+
+    [Fact]
+    public Task Asks_for_what_is_missing_and_waits_if_it_is_left_for_later() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        await bench.ReadSampleAsync();
+        IReadOnlyList<ReportDatum>? asked = null;
+        bench.AskReportData = data =>
+        {
+            asked = data;
+            return Task.FromResult(false);
+        };
+
+        await bench.Report.CopyAsync();
+
+        Assert.Null(bench.Clipboard.Image);
+        Assert.Equal(["Agente resolutor", "Solicitante", "Ticket", "Coincidencia (%)"], asked!.Select(datum => datum.Label));
+        Assert.Equal("El informe se generará cuando tenga todos los datos.", bench.Report.Feedback);
+        Assert.Equal(StatusKind.Info, bench.Main.StatusKind);
+    });
+
+    [Fact]
+    public Task Copies_once_the_missing_data_is_filled_in() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        await bench.ReadSampleAsync();
+        bench.Report.Agent = "Ana Ruiz [1234]";
+        bench.Report.Requester = "Luis Vega";
+        bench.AskReportData = data =>
+        {
+            Assert.Equal(["Ticket", "Coincidencia (%)"], data.Select(datum => datum.Label));
+            data.Single(datum => datum.Label == "Ticket").Value = " 4821 ";
+            data.Single(datum => datum.Label == "Coincidencia (%)").Value = "97";
+            new ReportDataViewModel(data).Apply();
+            return Task.FromResult(true);
+        };
+
+        await bench.Report.CopyAsync();
+
+        Assert.NotNull(bench.Clipboard.Image);
+        Assert.Equal("4821", bench.Report.Ticket);
+        Assert.Equal("97", bench.Report.Match);
+        Assert.Equal("Informe copiado como imagen. Pégalo con Ctrl+V donde lo entregues.", bench.Report.Feedback);
+    });
+
+    [Fact]
+    public Task Dates_the_report_with_the_time_it_is_generated() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        bench.Report.UseFicha(Marta);
+
+        await bench.Report.CopyAsync();
+
+        Assert.Matches(@"^\d{2}/\d{2}/\d{4} \d{2}:\d{2} UTC$", bench.Report.Date.Value);
+        Assert.Equal(TiReport.Date(DateTimeOffset.Now)[..10], bench.Report.Date.Value[..10]);
     });
 
     [Fact]

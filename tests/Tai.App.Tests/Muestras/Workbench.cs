@@ -21,7 +21,7 @@ internal sealed class Workbench : IDisposable
         Store = new SettingsStore(Path.Combine(directory, "ajustes.json"));
         Settings = new SettingsSession(Store);
         Engine = recognizer is null ? new ReadingEngine(MissingEngine.Load) : new ReadingEngine(() => recognizer);
-        Main = new MainViewModel(Engine, Settings, Clipboard, renderReports ? ReportImage.Render : TinyImage);
+        Main = new MainViewModel(Engine, Settings, Clipboard, renderReports ? ReportImage.Render : TinyImage, data => AskReportData(data));
     }
 
     public string Directory { get; }
@@ -33,6 +33,9 @@ internal sealed class Workbench : IDisposable
     public SettingsSession Settings { get; }
 
     public FakeClipboard Clipboard { get; } = new();
+
+    /// <summary>Hace de diálogo de datos del informe. De entrada acepta sin rellenar nada.</summary>
+    public Func<IReadOnlyList<ReportDatum>, Task<bool>> AskReportData { get; set; } = _ => Task.FromResult(true);
 
     public ReadingEngine Engine { get; }
 
@@ -47,9 +50,9 @@ internal sealed class Workbench : IDisposable
     /// <summary>Como una instalación sin motor de lectura.</summary>
     public static Workbench WithoutEngine() => new(NewDirectory(), null, renderReports: false);
 
-    public string CapturePath() => SampleCapture.WriteTo(Directory);
+    public string CapturePath(int photoHeight = 230) => SampleCapture.WriteTo(Directory, photoHeight);
 
-    public Task ReadSampleAsync() => Main.LoadFileAsync(CapturePath());
+    public Task ReadSampleAsync(int photoHeight = 230) => Main.LoadFileAsync(CapturePath(photoHeight));
 
     public void Dispose()
     {

@@ -1,0 +1,48 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Tai.App.ViewModels"
+        x:Class="Tai.App.Informes.ReportDataWindow"
+        x:DataType="vm:ReportDataViewModel"
+        Title="Datos del informe"
+        Icon="/Recursos/tai.ico"
+        Width="540" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Fondo}"
+        Foreground="{DynamicResource Texto}"
+        FontSize="14">
+
+  <StackPanel Margin="28,24" Spacing="20">
+    <StackPanel Spacing="6">
+      <TextBlock Classes="seccion" Text="{Binding Title}" />
+      <TextBlock Classes="subtitulo" TextWrapping="Wrap" Text="Rellénalo y genero el informe. Lo demás ya está puesto." />
+    </StackPanel>
+
+    <ScrollViewer MaxHeight="460" VerticalScrollBarVisibility="Auto">
+      <ItemsControl ItemsSource="{Binding Data}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="14" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ReportDatum">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="etiqueta" Text="{Binding Label}" />
+              <TextBox Text="{Binding Value}" Watermark="{Binding Hint}" IsVisible="{Binding !HasChoices}" />
+              <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Value}" PlaceholderText="Elige uno"
+                        HorizontalAlignment="Stretch" MinHeight="40" CornerRadius="9" Padding="12,0"
+                        Background="{DynamicResource SuperficieAlta}" BorderBrush="{DynamicResource Borde}"
+                        IsVisible="{Binding HasChoices}" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+      <Button Classes="suave" Content="Ahora no" IsCancel="True" Click="OnLaterClick" />
+      <Button Classes="principal" Content="Generar el informe" IsDefault="True" IsEnabled="{Binding IsComplete}"
+              Click="OnGenerateClick" />
+    </StackPanel>
+  </StackPanel>
+</Window>

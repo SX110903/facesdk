@@ -14,7 +14,8 @@ namespace Tai.App.ViewModels;
 /// <summary>
 /// El Informe Técnico TI, con la plantilla de fiscalia-documento. Lo que dice la ficha se rellena
 /// solo, quién firma y quién lo pide se recuerdan de una vez para otra, y por cada caso basta con
-/// el ticket y el porcentaje. Todo lo demás lleva el valor de la web y se puede cambiar.
+/// el ticket y el porcentaje. Todo lo demás lleva el valor de la web y se puede cambiar. Antes de
+/// generarlo se pide lo que falte, para que nunca salga con huecos.
 /// </summary>
 internal sealed class ReportViewModel : Observable
 {
@@ -22,6 +23,7 @@ internal sealed class ReportViewModel : Observable
     private readonly IClipboardAccess _clipboard;
     private readonly Func<ReportViewModel, Bitmap> _render;
     private readonly Action<string, StatusKind> _showStatus;
+    private readonly Func<Task<bool>> _complete;
 
     private string _ticket = string.Empty;
     private string _match = string.Empty;
@@ -43,12 +45,14 @@ internal sealed class ReportViewModel : Observable
         SettingsSession settings,
         IClipboardAccess clipboard,
         Func<ReportViewModel, Bitmap> render,
-        Action<string, StatusKind> showStatus)
+        Action<string, StatusKind> showStatus,
+        Func<Task<bool>> complete)
     {
         _settings = settings;
         _clipboard = clipboard;
         _render = render;
         _showStatus = showStatus;
+        _complete = complete;
         Date.Reset(TiReport.Date(DateTimeOffset.Now));
         CopyCommand = new DelegateCommand(CopyAsync);
     }
@@ -209,6 +213,18 @@ internal sealed class ReportViewModel : Observable
         }
     }
 
+    /// <summary>Pide lo que le falte al informe. False si el usuario lo deja para luego.</summary>
+    public async Task<bool> CompleteAsync()
+    {
+        if (await _complete().ConfigureAwait(true))
+        {
+            return true;
+        }
+
+        Tell("El informe se generará cuando tenga todos los datos.", StatusKind.Info);
+        return false;
+    }
+
     public Task SavePngAsync(Func<Task<Stream>> open, string shownName) =>
         SaveAsync(open, shownName, "PNG", (image, destination) => image.Save(destination));
 
@@ -219,7 +235,7 @@ internal sealed class ReportViewModel : Observable
     {
         try
         {
-            using var image = _render(this);
+            using var image = Render();
             using var destination = await open().ConfigureAwait(true);
             write(image, destination);
         }
@@ -237,7 +253,12 @@ internal sealed class ReportViewModel : Observable
 
     public async Task CopyAsync()
     {
-        var image = _render(this);
+        if (!await CompleteAsync().ConfigureAwait(true))
+        {
+            return;
+        }
+
+        var image = Render();
         try
         {
             await _clipboard.SetImageAsync(image).ConfigureAwait(true);
@@ -259,6 +280,13 @@ internal sealed class ReportViewModel : Observable
                 ? $"Informe copiado, pero le falta {missing}. Pégalo con Ctrl+V."
                 : "Informe copiado como imagen. Pégalo con Ctrl+V donde lo entregues.",
             missing.Length > 0 ? StatusKind.Warning : StatusKind.Success);
+    }
+
+    // La hora del informe es la de generarlo, salvo que el usuario la haya escrito a mano.
+    private Bitmap Render()
+    {
+        Date.Follow(TiReport.Date(DateTimeOffset.Now));
+        return _render(this);
     }
 
     private string Missing()

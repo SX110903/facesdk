@@ -9,6 +9,7 @@ using Tai.App.Ocr;
 using Tai.App.Platform;
 using Tai.App.Settings;
 using Tai.App.Tests.Muestras;
+using Tai.App.ViewModels;
 using Tai.Core.Tests;
 using MainWindow = Tai.App.MainWindow;
 using TaiApp = Tai.App.App;
@@ -70,6 +71,7 @@ internal static class Program
 
             Application.Current!.RequestedThemeVariant = ThemeVariant.Light;
             await CaptureReadAsync(settingsPath, sample, Path.Combine(output, "tai-ficha.png"), Path.Combine(output, "ventana-informe.png"), Path.Combine(output, "informe-ti.png")).ConfigureAwait(true);
+            await CaptureReportDataAsync(settingsPath, sample, Path.Combine(output, "datos-informe.png")).ConfigureAwait(true);
 
             Application.Current.RequestedThemeVariant = ThemeVariant.Dark;
             await CaptureReadAsync(settingsPath, sample, Path.Combine(output, "tai-oscuro.png"), reportWindowPath: null, reportImagePath: null).ConfigureAwait(true);
@@ -123,6 +125,20 @@ internal static class Program
             Console.WriteLine($"{reportImagePath} ({half.PixelSize.Width} x {half.PixelSize.Height} px)");
         }
 
+        window.Close();
+    }
+
+    // Lo que pregunta Tai al pedir el informe sin haber escrito el ticket ni la coincidencia.
+    private static async Task CaptureReportDataAsync(string settingsPath, string sample, string imagePath)
+    {
+        var window = new MainWindow(new ReadingEngine(() => new SampleRecognizer(Dario)), new SettingsSession(new SettingsStore(settingsPath)));
+        window.Show();
+        await window.ViewModel.LoadFileAsync(sample).ConfigureAwait(true);
+
+        var dialog = new ReportDataWindow(new ReportDataViewModel(window.ViewModel.MissingReportData()));
+        dialog.Show();
+        Save(dialog, imagePath);
+        dialog.Close();
         window.Close();
     }
 

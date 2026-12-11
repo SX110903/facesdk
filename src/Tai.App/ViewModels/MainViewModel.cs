@@ -33,6 +33,7 @@ internal sealed class MainViewModel : Observable
     private readonly ReadingEngine _engine;
     private readonly SettingsSession _settings;
     private readonly IClipboardAccess _clipboard;
+    private readonly Func<IReadOnlyList<ReportDatum>, Task<bool>> _askReportData;
     private readonly bool[] _copied = new bool[4];
     private CancellationTokenSource? _currentRead;
     private DateTime? _snipDeadline;
@@ -50,16 +51,18 @@ internal sealed class MainViewModel : Observable
         ReadingEngine engine,
         SettingsSession settings,
         IClipboardAccess clipboard,
-        Func<ReportViewModel, Bitmap> renderReport)
+        Func<ReportViewModel, Bitmap> renderReport,
+        Func<IReadOnlyList<ReportDatum>, Task<bool>> askReportData)
     {
         _engine = engine;
         _settings = settings;
         _clipboard = clipboard;
+        _askReportData = askReportData;
         _status = CanSnip
             ? "Pega una captura de la Ficha Gubernamental con Ctrl+V, recórtala o arrástrala aquí."
             : "Pega una captura de la Ficha Gubernamental con Ctrl+V o arrástrala aquí.";
 
-        Report = new ReportViewModel(settings, clipboard, renderReport, ShowStatus);
+        Report = new ReportViewModel(settings, clipboard, renderReport, ShowStatus, CompleteReportAsync);
         Report.UseFicha(CurrentFicha());
         Report.PropertyChanged += OnReportChanged;
 
@@ -309,6 +312,26 @@ internal sealed class MainViewModel : Observable
     /// <summary>Si el usuario vuelve a Tai sin recortar, deja de esperar la imagen.</summary>
     public void CancelSnip() => _snipDeadline = null;
 
+    /// <summary>
+    /// Lo que el informe necesita y aún no tiene, en el orden en que se pregunta: primero lo del
+    /// caso, luego lo que no se sacó de la ficha. Vacío cuando se puede generar sin preguntar.
+    /// </summary>
+    internal IReadOnlyList<ReportDatum> MissingReportData()
+    {
+        IEnumerable<ReportDatum> ofCase =
+        [
+            new("Agente resolutor", "Nombre [placa]", Report.Agent, value => Report.Agent = value),
+            new("Solicitante", "Nombre [placa]", Report.Requester, value => Report.Requester = value),
+            new("Ticket", "Extraordinario / 0147", Report.Ticket, value => Report.Ticket = value),
+            new("Coincidencia (%)", "De 0 a 100", Report.Match, value => Report.Match = value),
+        ];
+        var ofFicha = Fields.Select(field => field == Gender
+            ? new ReportDatum(field.Label, "", field.Value, value => field.Value = value, [Male, Female])
+            : new ReportDatum(field.Label, HintFor(field), field.Value, value => field.Value = value));
+
+        return ofCase.Concat(ofFicha).Where(datum => !datum.IsFilled).ToList();
+    }
+
     /// <summary>Para «Informar de un problema»: el diagnóstico va al portapapeles y el navegador abre el issue.</summary>
     public async Task CopyProblemReportAsync()
     {
@@ -544,6 +567,17 @@ internal sealed class MainViewModel : Observable
             Notify(nameof(ShowWelcome));
         }
     }
+
+    private Task<bool> CompleteReportAsync()
+    {
+        var missing = MissingReportData();
+        return missing.Count == 0 ? Task.FromResult(true) : _askReportData(missing);
+    }
+
+    private string HintFor(EditableField field) =>
+        field == Code ? "#ABCD"
+        : field == Age || field == ActiveByC || field == Bolos || field == Arrests ? "Un número"
+        : "Como sale en la ficha";
 
     private void OnCopyFailed() =>
         ShowStatus("Otro programa tiene ocupado el portapapeles. Vuelve a copiar en un momento.", StatusKind.Warning);

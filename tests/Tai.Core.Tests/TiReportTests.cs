@@ -59,6 +59,6 @@ public class TiReportTests
         // Las 00:30 del 11 en Madrid siguen siendo el día 10 en UTC.
         var madrid = new DateTimeOffset(2026, 12, 11, 0, 30, 0, TimeSpan.FromHours(1));
 
-        Assert.Equal("10/12/2026", TiReport.Date(madrid));
+        Assert.Equal("10/12/2026 23:30 UTC", TiReport.Date(madrid));
     }
 }

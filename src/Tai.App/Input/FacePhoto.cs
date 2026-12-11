@@ -13,6 +13,9 @@ internal static class FacePhoto
     // Parte de una fila o columna que tiene que ser foto para contar como tal.
     private const double Filled = 0.3;
 
+    // La estimación es cuadrada, pero hay fotos bastante más altas que anchas: se mira hasta aquí por encima.
+    private const double ExtraAbove = 0.8;
+
     /// <summary>
     /// El lector solo sabe dónde cae la foto más o menos. Aquí se busca alrededor el bloque
     /// que se distingue del fondo y que contiene el centro de esa estimación; si no aparece,
@@ -24,7 +27,8 @@ internal static class FacePhoto
         using var image = new Bitmap(stream);
 
         var margin = estimate.Width * 0.15;
-        var area = Clamp(new Box(estimate.X - margin, estimate.Y - margin, estimate.Width + (2 * margin), estimate.Height + margin), image.PixelSize);
+        var above = estimate.Height * ExtraAbove;
+        var area = Clamp(new Box(estimate.X - margin, estimate.Y - above, estimate.Width + (2 * margin), estimate.Height + above + margin), image.PixelSize);
         var pixels = PixelImage.From(image, area);
         var photo = FindPhoto(pixels, area, estimate) ?? Clamp(estimate, image.PixelSize);
 
@@ -38,26 +42,32 @@ internal static class FacePhoto
             return null;
         }
 
-        // La esquina de abajo a la izquierda queda entre la foto y el nombre: es fondo.
-        var background = pixels.Brightness(0, area.Height - 1);
+        // A la izquierda de la foto, a su altura, no hay más que el fondo de la ficha.
+        var background = pixels.Brightness(0, Math.Clamp((int)(estimate.CenterY - area.Y), 0, area.Height - 1));
         bool IsPhoto(int x, int y) => Math.Abs(pixels.Brightness(x, y) - background) > Contrast;
 
+        var gap = (int)(estimate.Width * 0.05);
         var rows = Enumerable.Range(0, area.Height)
             .Select(y => Enumerable.Range(0, area.Width).Count(x => IsPhoto(x, y)) > area.Width * Filled)
             .ToList();
-        var columns = Enumerable.Range(0, area.Width)
-            .Select(x => Enumerable.Range(0, area.Height).Count(y => IsPhoto(x, y)) > area.Height * Filled)
-            .ToList();
-
-        var gap = (int)(estimate.Width * 0.05);
-        var vertical = InkColumns.GroupAround(rows, (int)(estimate.CenterY - area.Y), gap);
-        var horizontal = InkColumns.GroupAround(columns, (int)(estimate.CenterX - area.X), gap);
-        if (vertical is not { } v || horizontal is not { } h || (h.End - h.Start) < estimate.Width * 0.5)
+        if (InkColumns.GroupAround(rows, (int)(estimate.CenterY - area.Y), gap) is not { } vertical)
         {
             return null;
         }
 
-        return new PixelRect(area.X + h.Start, area.Y + v.Start, h.End - h.Start + 1, v.End - v.Start + 1);
+        // Las columnas se miden solo entre esas filas: la franja de arriba de la ficha, que también
+        // destaca sobre el fondo, no debe ensanchar la foto.
+        var height = vertical.End - vertical.Start + 1;
+        var columns = Enumerable.Range(0, area.Width)
+            .Select(x => Enumerable.Range(vertical.Start, height).Count(y => IsPhoto(x, y)) > height * Filled)
+            .ToList();
+        if (InkColumns.GroupAround(columns, (int)(estimate.CenterX - area.X), gap) is not { } horizontal
+            || (horizontal.End - horizontal.Start) < estimate.Width * 0.5)
+        {
+            return null;
+        }
+
+        return new PixelRect(area.X + horizontal.Start, area.Y + vertical.Start, horizontal.End - horizontal.Start + 1, height);
     }
 
     private static PixelRect Clamp(Box box, PixelSize image)

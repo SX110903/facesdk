@@ -25,7 +25,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _clipboard = new AvaloniaClipboard(this);
-        _viewModel = new MainViewModel(engine, settings, _clipboard, ReportImage.Render);
+        _viewModel = new MainViewModel(engine, settings, _clipboard, ReportImage.Render, AskReportDataAsync);
         DataContext = _viewModel;
 
         DragDrop.SetAllowDrop(this, true);
@@ -92,6 +92,10 @@ public partial class MainWindow : Window
 
     private async void OnSavePdfClick(object? sender, RoutedEventArgs e) =>
         await ReportFiles.SavePdfAsync(this, _viewModel.Report);
+
+    // El diálogo sale sobre la ventana desde la que se pidió el informe, sea esta o la del informe.
+    private Task<bool> AskReportDataAsync(IReadOnlyList<ReportDatum> data) =>
+        new ReportDataWindow(new ReportDataViewModel(data)).ShowDialog<bool>(_report is { IsActive: true } ? _report : this);
 
     private async void OnOpenClick(object? sender, RoutedEventArgs e)
     {

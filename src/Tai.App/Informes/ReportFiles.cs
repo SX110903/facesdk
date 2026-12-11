@@ -26,6 +26,11 @@ internal static class ReportFiles
         WellKnownFolder folder,
         Func<Func<Task<Stream>>, string, Task> save)
     {
+        if (!await report.CompleteAsync())
+        {
+            return;
+        }
+
         var extension = type.Patterns![0].TrimStart('*', '.');
         var storage = owner.StorageProvider;
         var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions

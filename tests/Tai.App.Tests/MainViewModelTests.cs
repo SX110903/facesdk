@@ -312,4 +312,58 @@ public class MainViewModelTests
         Assert.Contains("Informar de un problema", bench.Main.Status, StringComparison.Ordinal);
         return Task.CompletedTask;
     });
+
+    [Fact]
+    public Task Lists_what_the_report_is_missing_in_the_order_it_is_asked() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture(new MdcCapture { Gender = "", Arrests = null });
+
+        var beforeReading = bench.Main.MissingReportData();
+        Assert.Equal(
+            ["Agente resolutor", "Solicitante", "Ticket", "Coincidencia (%)", "Nombre", "Código", "Género", "Edad", "Raza", "Residencia", "ByC activos", "BOLO", "Arrestos"],
+            beforeReading.Select(datum => datum.Label));
+        Assert.Equal(["Masculino", "Femenino"], beforeReading.Single(datum => datum.Label == "Género").Choices);
+
+        bench.Report.Agent = "Ana Ruiz [1234]";
+        bench.Report.Ticket = "4821";
+        bench.Report.Match = "97";
+        await bench.ReadSampleAsync();
+
+        var afterReading = bench.Main.MissingReportData();
+        Assert.Equal(["Solicitante", "Género", "Arrestos"], afterReading.Select(datum => datum.Label));
+
+        afterReading[0].Value = "Luis Vega";
+        afterReading[1].Value = "Femenino";
+        afterReading[2].Value = "3";
+        new ReportDataViewModel(afterReading).Apply();
+
+        Assert.Empty(bench.Main.MissingReportData());
+        Assert.True(bench.Main.IsFemale);
+        Assert.Equal("Luis Vega", bench.Store.Load().Requester);
+        Assert.Contains("femenino", bench.Report.Observations.Value);
+        Assert.Contains("3 arrestos", bench.Report.Observations.Value);
+    });
+
+    [Fact]
+    public Task The_report_data_dialog_knows_when_everything_is_filled_in() => Ui.RunAsync(() =>
+    {
+        var ticket = new ReportDatum("Ticket", "", "", _ => { });
+        var match = new ReportDatum("Coincidencia (%)", "", "", _ => { });
+        var dialog = new ReportDataViewModel([ticket, match]);
+        var changes = new List<string?>();
+        dialog.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+
+        Assert.Equal("Al informe le faltan 2 datos", dialog.Title);
+        Assert.False(dialog.IsComplete);
+
+        ticket.Value = "4821";
+        match.Value = "   ";
+        Assert.False(dialog.IsComplete);
+
+        match.Value = "97";
+        Assert.True(dialog.IsComplete);
+        Assert.Contains(nameof(ReportDataViewModel.IsComplete), changes);
+        Assert.Equal("Al informe le falta un dato", new ReportDataViewModel([ticket]).Title);
+        return Task.CompletedTask;
+    });
 }

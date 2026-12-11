@@ -165,7 +165,7 @@
           <TextBox Theme="{StaticResource Valor}" Watermark="Ej: Extraordinario / 0147" Text="{Binding Ticket}" />
         </HeaderedContentControl>
         <HeaderedContentControl Grid.Column="1" Theme="{StaticResource Campo}" Header="FECHA:">
-          <TextBox Theme="{StaticResource Valor}" Watermark="DD/MM/AAAA (UTC)" Text="{Binding Date.Value}" />
+          <TextBox Theme="{StaticResource Valor}" Watermark="DD/MM/AAAA HH:MM UTC" Text="{Binding Date.Value}" />
         </HeaderedContentControl>
       </Grid>
     </Border>

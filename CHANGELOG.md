@@ -4,9 +4,20 @@ Aquí se apuntan los cambios de cada versión. El formato sigue [Keep a Changelo
 
 ## [Sin publicar]
 
+## [2.0.2] - 2026-12-11
+
+### Añadido
+
+- Antes de copiar o guardar el Informe TI, Tai pide en una ventana lo que falte: el ticket, la coincidencia, el agente resolutor y el solicitante si no están, y los datos de la ficha que no haya leído. Hasta que no está todo, el informe no se genera, así que ya no sale con huecos ni con «[género]».
+
 ### Cambiado
 
+- El informe lleva fecha y hora en UTC, las del momento en que se copia o se guarda, en vez de solo la fecha de la captura.
 - La biblioteca del OCR para Windows lleva ficha de versión y descripción, y la compilación comprueba las sumas de lo que descarga.
+
+### Corregido
+
+- La foto del informe salía cortada por arriba cuando la de la ficha era más alta que ancha: se buscaba dentro de un cuadrado. Ahora se recorta entera.
 
 ## [2.0.1] - 2026-12-11
 
