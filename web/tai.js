@@ -31,10 +31,27 @@
       if (enlace && release.html_url) {
         enlace.href = release.html_url;
       }
+
+      mostrarHuella(release.body || "");
     })
     .catch(function () {
       // Sin red o con el límite de consultas agotado: la página ya trae una versión válida.
     });
+
+  // Las notas de la release llevan las sumas SHA-256 y, si se ha analizado, el enlace a VirusTotal.
+  function mostrarHuella(notas) {
+    var huella = /([0-9a-f]{64})\s+Tai-win-Setup\.exe/.exec(notas);
+    if (!huella) {
+      return;
+    }
+
+    escribir("[data-sha]", huella[1]);
+    var analisis = "https://www.virustotal.com/gui/file/" + huella[1];
+    if (notas.indexOf(analisis) !== -1) {
+      document.querySelector("[data-virustotal]").href = analisis;
+      document.querySelector("[data-virustotal-item]").hidden = false;
+    }
+  }
 
   function escribir(selector, texto) {
     document.querySelectorAll(selector).forEach(function (nodo) {

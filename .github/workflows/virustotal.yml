@@ -1,0 +1,73 @@
+name: VirusTotal
+
+# Sube los instaladores de una release a VirusTotal y deja los enlaces a los resultados en sus notas.
+# Lo llama release.yml al publicar; también se puede lanzar a mano para una release anterior.
+# Hace falta el secreto VT_API_KEY (la clave gratuita de la cuenta de VirusTotal). Sin él no hace nada.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+    secrets:
+      VT_API_KEY:
+        required: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Etiqueta de la release, por ejemplo v2.0.1"
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  analizar:
+    name: Analizar los instaladores
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VT_API_KEY: ${{ secrets.VT_API_KEY }}
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Sin clave no hay análisis
+        if: env.VT_API_KEY == ''
+        run: echo "::warning::Falta el secreto VT_API_KEY. Añádelo en Settings, Secrets and variables, Actions, y vuelve a lanzar este workflow."
+
+      - name: Bajar los instaladores de la release
+        if: env.VT_API_KEY != ''
+        run: |
+          gh release download "$TAG" --dir dist \
+            --pattern 'Tai-win-Setup.exe' --pattern 'Tai-win-Portable.zip' --pattern 'Tai.AppImage'
+          ls -l dist
+
+      - name: Subir a VirusTotal
+        if: env.VT_API_KEY != ''
+        run: |
+          : > enlaces.md
+          for archivo in dist/*; do
+            # Los instaladores pasan de 32 MB: la API pide una dirección de subida aparte para archivos grandes.
+            destino=$(curl -sSf -H "x-apikey: $VT_API_KEY" https://www.virustotal.com/api/v3/files/upload_url | jq -r .data)
+            curl -sSf -o /dev/null -H "x-apikey: $VT_API_KEY" -F "file=@$archivo" "$destino"
+            suma=$(sha256sum "$archivo" | cut -d ' ' -f 1)
+            echo "- \`$(basename "$archivo")\`: https://www.virustotal.com/gui/file/$suma" >> enlaces.md
+            # La API gratuita admite cuatro peticiones por minuto.
+            sleep 35
+          done
+          cat enlaces.md
+
+      - name: Apuntar los enlaces en la release
+        if: env.VT_API_KEY != ''
+        run: |
+          gh release view "$TAG" --json body --jq .body > notas.md
+          if grep -q "virustotal.com/gui/file" notas.md; then
+            echo "La release ya tenía los enlaces."
+            exit 0
+          fi
+          printf '\n## Análisis en VirusTotal\n\nCada instalador, analizado por los antivirus de VirusTotal:\n\n' >> notas.md
+          cat enlaces.md >> notas.md
+          gh release edit "$TAG" --notes-file notas.md

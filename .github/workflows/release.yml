@@ -240,6 +240,8 @@ jobs:
 
               gh attestation verify Tai-win-Setup.exe --repo SX110903/facesdk --predicate-type https://cyclonedx.org/bom
           EOF
+          printf '\n## Sumas SHA-256\n\n' >> "$RUNNER_TEMP/notas.md"
+          sed 's/^/    /' dist/SHA256SUMS.txt >> "$RUNNER_TEMP/notas.md"
 
           opciones=(--title "Tai $VERSION" --notes-file "$RUNNER_TEMP/notas.md")
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
@@ -250,3 +252,12 @@ jobs:
           fi
           case "$VERSION" in *-*) opciones+=(--prerelease) ;; esac
           gh release create "v$VERSION" dist/* "${opciones[@]}"
+
+  virustotal:
+    needs: [version, publicar]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/virustotal.yml
+    with:
+      tag: v${{ needs.version.outputs.version }}
+    secrets: inherit

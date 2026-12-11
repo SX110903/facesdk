@@ -32,6 +32,7 @@
         <li><a href="#como-se-usa">Cómo se usa</a></li>
         <li><a href="#informe">Informe TI</a></li>
         <li><a href="#instalar">Instalación</a></li>
+        <li><a href="#seguridad">Seguridad</a></li>
         <li><a href="#preguntas">Preguntas frecuentes</a></li>
         <li><a href="#ayuda">Ayuda</a></li>
       </ul>
@@ -141,11 +142,49 @@
           <p>En Windows: Configuración, Aplicaciones, Aplicaciones instaladas, Tai, Desinstalar. En Linux basta con borrar el archivo.</p>
         </section>
 
+        <section id="seguridad">
+          <h2>Seguridad</h2>
+          <p>Tai no pide permisos de administrador, no toca nada fuera de su carpeta y no se conecta a internet salvo para mirar si hay una versión nueva. No hace falta creerlo porque lo digamos aquí: cada punto se puede comprobar.</p>
+          <ul class="garantias">
+            <li>
+              <h3>El código es público</h3>
+              <p>Cualquiera puede leer <a href="https://github.com/SX110903/facesdk">todo el código de Tai</a>, línea a línea, y ver qué hace con tus capturas.</p>
+            </li>
+            <li>
+              <h3>Cada versión la construye GitHub, no un ordenador particular</h3>
+              <p>El instalador sale de los servidores de GitHub a partir de ese código público, y GitHub deja un <a href="https://github.com/SX110903/facesdk/attestations">certificado de procedencia</a> de cada archivo. Nadie puede meter nada por el camino sin que se note.</p>
+            </li>
+            <li>
+              <h3>Puedes comprobar que el archivo es el publicado</h3>
+              <p>La huella SHA-256 del instalador actual, igual que figura en la release:</p>
+              <p class="huella"><code data-sha>626da3a4c9ae93f43aa3c3a1030f2cc8ef26f292e0931fa783e88de042cafcf3</code></p>
+              <p>Si la huella que calcula tu ordenador es esta, el archivo es idéntico al publicado, byte a byte.</p>
+            </li>
+            <li data-virustotal-item hidden>
+              <h3>Analizado por los antivirus de VirusTotal</h3>
+              <p>Cada versión pasa por los más de setenta antivirus de VirusTotal. <a data-virustotal href="https://www.virustotal.com/">Resultado del instalador actual</a>.</p>
+            </li>
+            <li>
+              <h3>El código se revisa con cada cambio</h3>
+              <p>Cada cambio pasa por el análisis de seguridad <a href="https://github.com/SX110903/facesdk/actions/workflows/codeql.yml">CodeQL</a> y por la revisión de las bibliotecas que Tai incluye, y las pruebas se ejecutan en Windows y en Linux antes de publicar.</p>
+            </li>
+          </ul>
+          <p>Lo que Tai no lleva todavía es firma digital de pago, por eso Windows avisa la primera vez de que no conoce al editor. El aviso no es un análisis del programa: Windows lo muestra con cualquier instalador que no esté firmado.</p>
+          <details>
+            <summary>Para comprobarlo tú mismo</summary>
+            <p>Calcular la huella del instalador en Windows, desde PowerShell en la carpeta de descargas:</p>
+            <pre>Get-FileHash .\Tai-win-Setup.exe -Algorithm SHA256</pre>
+            <p>Comprobar que lo construyó GitHub a partir del código público, con <a href="https://cli.github.com/">GitHub CLI</a> instalado:</p>
+            <pre>gh attestation verify Tai-win-Setup.exe --repo SX110903/facesdk</pre>
+            <p>Las huellas de todos los archivos de cada versión están en el archivo SHA256SUMS.txt de <a href="https://github.com/SX110903/facesdk/releases/latest">su release</a>.</p>
+          </details>
+        </section>
+
         <section id="preguntas">
           <h2>Preguntas frecuentes</h2>
           <details>
             <summary>Windows dice que «protegió su PC». ¿Es seguro?</summary>
-            <p>Sí. Es el aviso de SmartScreen para programas que Windows no tiene fichados todavía, porque el instalador de Tai no lleva firma digital de pago. Pulsa «Más información» y «Ejecutar de todas formas». Cada versión se publica en GitHub con sus sumas de comprobación y la prueba de que se ha generado desde el código del repositorio, por si quieres verificarlo.</p>
+            <p>Sí. Es el aviso de SmartScreen para programas que Windows no tiene fichados todavía, porque el instalador de Tai no lleva firma digital de pago. Pulsa «Más información» y «Ejecutar de todas formas». En el apartado <a href="#seguridad">Seguridad</a> está todo lo que puedes comprobar antes de abrirlo.</p>
           </details>
           <details>
             <summary>¿Tai envía las capturas a algún sitio?</summary>
@@ -226,7 +265,7 @@
         <li><a href="https://github.com/SX110903/facesdk">Código fuente</a></li>
         <li><a href="https://github.com/SX110903/facesdk/releases">Versiones</a></li>
         <li><a href="https://github.com/SX110903/facesdk/issues/new">Informar de un problema</a></li>
-        <li><a href="https://github.com/SX110903/facesdk/blob/main/SECURITY.md">Seguridad</a></li>
+        <li><a href="https://github.com/SX110903/facesdk/blob/main/SECURITY.md">Avisar de un fallo de seguridad</a></li>
         <li><a href="https://github.com/SX110903/facesdk/blob/main/LICENSE">Licencia MIT</a></li>
       </ul>
       <p class="pie-nota">Tai es una herramienta para el rol en GTAHUB. No está afiliada a GTAHUB ni a ningún organismo real. Esta página se actualizó el 11 de diciembre de 2026.</p>
