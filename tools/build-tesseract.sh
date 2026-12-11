@@ -6,7 +6,7 @@
 # de imagen (la imagen entra ya decodificada desde memoria), sin libarchive, libcurl ni
 # OpenMP, sin el motor antiguo (el modelo de tessdata_fast es solo LSTM) y sin ScrollView.
 # En Linux pide glibc 2.17 o posterior y nada más; en Windows solo la CRT universal, que
-# está en Windows 10 y 11.
+# está en Windows 10 y 11. La DLL lleva la ficha de versión de tools/tesseract.rc.
 #
 # Uso: tools/build-tesseract.sh [carpeta de trabajo]
 # Hace falta curl, cmake 3.19 o posterior, ninja y tar. Zig se descarga dentro de la carpeta
@@ -123,7 +123,7 @@ build() {
     "$ZIG" c++ -target "$triple" -shared -o "$out/libtesseract.so" "$out"/obj/*.o "$lept/lib/libleptonica.a" -lpthread -lm -Wl,--gc-sections -s
     install -m 644 "$out/libtesseract.so" "$repo/src/Tai.Ocr/runtimes/linux-x64/native/libtesseract.so"
   else
-    "$ZIG" c++ -target "$triple" -shared -static -o "$out/tesseract.dll" "$out"/obj/*.o "$lept/lib/libleptonica.a" -Wl,--gc-sections -s
+    "$ZIG" c++ -target "$triple" -shared -static -o "$out/tesseract.dll" "$out"/obj/*.o "$lept/lib/libleptonica.a" "$repo/tools/tesseract.rc" -Wl,--gc-sections -s
     install -m 644 "$out/tesseract.dll" "$repo/src/Tai.Ocr/runtimes/win-x64/native/tesseract.dll"
   fi
 }

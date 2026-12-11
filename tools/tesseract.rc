@@ -1,0 +1,32 @@
+// Ficha de versión de tesseract.dll. La versión es la de TESSERACT_VERSION en
+// build-tesseract.sh.
+#include <winver.h>
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 5,5,1,0
+PRODUCTVERSION 5,5,1,0
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_DLL
+FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "0C0A04B0"
+    BEGIN
+      VALUE "CompanyName", "Tai"
+      VALUE "FileDescription", "Motor de lectura de texto de Tai (Tesseract 5.5.1)"
+      VALUE "FileVersion", "5.5.1"
+      VALUE "InternalName", "tesseract.dll"
+      VALUE "LegalCopyright", "Tesseract y Leptonica, con licencia Apache 2.0 y BSD"
+      VALUE "OriginalFilename", "tesseract.dll"
+      VALUE "ProductName", "Tai"
+      VALUE "ProductVersion", "5.5.1"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0C0A, 1200
+  END
+END
