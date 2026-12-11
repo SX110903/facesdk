@@ -1,15 +1,652 @@
 <local:DocumentPage xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="using:Tai.App.ViewModels"
+                    xmlns:controls="using:Tai.App.Controls"
                     xmlns:local="using:Tai.App.Informes"
                     x:Class="Tai.App.Informes.WarrantPage"
                     x:DataType="vm:WarrantRequestViewModel"
                     UseLayoutRounding="True"
                     Width="794" Background="#FFFFFF" BorderBrush="#4DD4AF37" BorderThickness="1"
                     TextElement.Foreground="#000000">
+
+  <!-- Los colores, tamaños y textos son los de la plantilla de busca y captura de fiscalia-documento, tal como se imprime. -->
+  <local:DocumentPage.Styles>
+    <StyleInclude Source="avares://Tai/Informes/Hoja.axaml" />
+
+    <!-- La web abre un poco las letras de los rótulos y les da su alto de renglón. -->
+    <Style Selector="TextBlock.organismo">
+      <Setter Property="LetterSpacing" Value="0.45" />
+      <Setter Property="LineHeight" Value="28" />
+    </Style>
+    <Style Selector="TextBlock.condado">
+      <Setter Property="LetterSpacing" Value="0.35" />
+      <Setter Property="LineHeight" Value="20" />
+    </Style>
+    <Style Selector="TextBlock.rubrica">
+      <Setter Property="FontSize" Value="36" />
+      <Setter Property="LetterSpacing" Value="0.72" />
+    </Style>
+    <!-- El margen a cero es por el tema de la app: el suyo para «etiqueta» descentraría el cargo. -->
+    <Style Selector="TextBlock.cargo">
+      <Setter Property="LetterSpacing" Value="1.1" />
+      <Setter Property="LineHeight" Value="17" />
+      <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="TextBlock.firmante">
+      <Setter Property="LineHeight" Value="16" />
+    </Style>
+
+    <Style Selector="TextBlock.apartado">
+      <Setter Property="Foreground" Value="{StaticResource Blanco}" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="LetterSpacing" Value="0.35" />
+      <Setter Property="LineHeight" Value="20" />
+    </Style>
+    <Style Selector="Border.cuerpo">
+      <Setter Property="Background" Value="{StaticResource CremaMedia}" />
+      <Setter Property="BorderBrush" Value="{StaticResource FileteTenue}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="16" />
+    </Style>
+    <Style Selector="TextBlock.rotulo">
+      <Setter Property="Foreground" Value="{StaticResource Granate}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="LineHeight" Value="16" />
+    </Style>
+    <Style Selector="TextBlock.tribunal">
+      <Setter Property="Foreground" Value="{StaticResource Granate}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="LetterSpacing" Value="0.3" />
+      <Setter Property="LineHeight" Value="16" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.hueco">
+      <Setter Property="Foreground" Value="{StaticResource GranateMedio}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="LineHeight" Value="16" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.aviso">
+      <Setter Property="Foreground" Value="{StaticResource GranatePista}" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="LineHeight" Value="20" />
+    </Style>
+
+    <!-- La tabla de delitos: cada celda pone su raya a la derecha y abajo, y el marco, las otras dos. -->
+    <Style Selector="Border.tabla">
+      <Setter Property="BorderBrush" Value="{StaticResource GrisTabla}" />
+      <Setter Property="BorderThickness" Value="1,1,0,0" />
+    </Style>
+    <Style Selector="Border.cabecera">
+      <Setter Property="Background" Value="{StaticResource Granate}" />
+      <Setter Property="BorderBrush" Value="{StaticResource GrisTabla}" />
+      <Setter Property="BorderThickness" Value="0,0,1,1" />
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="Border.cabecera > TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource Blanco}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="LineHeight" Value="16" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.celda">
+      <Setter Property="Background" Value="{StaticResource Blanco}" />
+      <Setter Property="BorderBrush" Value="{StaticResource GrisTabla}" />
+      <Setter Property="BorderThickness" Value="0,0,1,1" />
+      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="MinHeight" Value="37" />
+    </Style>
+    <Style Selector="Border.celda.numero">
+      <Setter Property="Background" Value="{StaticResource CremaFuerte}" />
+    </Style>
+    <Style Selector="Border.numero > TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource Granate}" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.celda > :is(Control)">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- La fórmula de cierre: el lugar y la fecha van sobre una raya, en la misma frase. -->
+    <Style Selector="TextBlock.formula">
+      <Setter Property="Foreground" Value="{StaticResource Granate}" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="LineHeight" Value="20" />
+      <Setter Property="Margin" Value="0,4,5,0" />
+    </Style>
+    <Style Selector="Border.raya">
+      <Setter Property="BorderBrush" Value="{StaticResource Granate}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="Padding" Value="6,4,6,5" />
+    </Style>
+    <Style Selector="Border.raya > TextBox">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LineHeight" Value="20" />
+    </Style>
+
+    <Style Selector="Ellipse.opcion">
+      <Setter Property="Width" Value="13" />
+      <Setter Property="Height" Value="13" />
+      <Setter Property="Margin" Value="0,0,1,0" />
+      <Setter Property="Fill" Value="{StaticResource Blanco}" />
+      <Setter Property="Stroke" Value="{StaticResource GrisCasilla}" />
+      <Setter Property="StrokeThickness" Value="1" />
+    </Style>
+  </local:DocumentPage.Styles>
+
+  <local:DocumentPage.Resources>
+    <!-- Trazados de Lucide (licencia ISC), los que usa la web. https://lucide.dev -->
+    <StreamGeometry x:Key="IconoPapelera">M10 11 v6 M14 11 v6 M19 6 v14 a2 2 0 0 1 -2 2 H7 a2 2 0 0 1 -2 -2 V6 M3 6 h18 M8 6 V4 a2 2 0 0 1 2 -2 h4 a2 2 0 0 1 2 2 v2</StreamGeometry>
+    <StreamGeometry x:Key="IconoMas">M5 12 h14 M12 5 v14</StreamGeometry>
+
+    <!-- Los iconos de Lucide son de trazo: se dibujan en su cuadrícula de 24 y se ajustan al tamaño. -->
+    <ControlTheme x:Key="Trazo" TargetType="PathIcon">
+      <Setter Property="Width" Value="16" />
+      <Setter Property="Height" Value="16" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Viewbox>
+            <Canvas Width="24" Height="24">
+              <Path Data="{TemplateBinding Data}" Stroke="{TemplateBinding Foreground}" StrokeThickness="2"
+                    StrokeLineCap="Round" StrokeJoin="Round" />
+            </Canvas>
+          </Viewbox>
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+
+    <!-- Lo escrito en los recuadros va en tinta negra, como en la web; lo demás, en granate. -->
+    <ControlTheme x:Key="Dato" TargetType="TextBox" BasedOn="{StaticResource Valor}">
+      <Setter Property="Foreground" Value="{StaticResource Tinta}" />
+      <Setter Property="LineHeight" Value="20" />
+    </ControlTheme>
+
+    <ControlTheme x:Key="Detalle" TargetType="TextBox" BasedOn="{StaticResource Valor}">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="LineHeight" Value="16" />
+      <Setter Property="MinHeight" Value="16" />
+    </ControlTheme>
+
+    <!-- El dato con su rótulo encima y el valor en un recuadro blanco. «obligatorio» le pone el asterisco de la web. -->
+    <ControlTheme x:Key="Recuadro" TargetType="HeaderedContentControl">
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <StackPanel Spacing="4">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Classes="rotulo" Text="{TemplateBinding Header}" />
+              <TextBlock Name="Asterisco" Classes="rotulo" Text="*" Margin="2,0,0,0" IsVisible="False" />
+            </StackPanel>
+            <Border Background="{StaticResource Blanco}" BorderBrush="{StaticResource GranateRecuadro}" BorderThickness="1"
+                    Padding="6" MinHeight="34">
+              <ContentPresenter Content="{TemplateBinding Content}" />
+            </Border>
+          </StackPanel>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^.obligatorio /template/ TextBlock#Asterisco">
+        <Setter Property="IsVisible" Value="True" />
+      </Style>
+    </ControlTheme>
+
+    <!-- Los datos de una prueba: el rótulo fino encima y el valor sobre una raya, como los imprime la web. -->
+    <ControlTheme x:Key="Renglon" TargetType="HeaderedContentControl">
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <StackPanel Spacing="4">
+            <TextBlock Text="{TemplateBinding Header}" FontSize="12" LineHeight="16" Foreground="{StaticResource Granate}" />
+            <Border BorderBrush="{StaticResource Granate}" BorderThickness="0,0,0,1" Padding="6">
+              <ContentPresenter Content="{TemplateBinding Content}" />
+            </Border>
+          </StackPanel>
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+
+    <!-- La casilla de la web: gris y blanca sin marcar, granate con la marca blanca al marcarla. -->
+    <ControlTheme x:Key="Marca" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{StaticResource Granate}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Height" Value="16" />
+      <Setter Property="Padding" Value="8,0,0,0" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <StackPanel Orientation="Horizontal" Background="Transparent">
+            <Border Name="Caja" Width="13" Height="13" Margin="0,0,1,0" CornerRadius="2" BorderThickness="1"
+                    BorderBrush="{StaticResource GrisCasilla}" Background="{StaticResource Blanco}" VerticalAlignment="Center">
+              <Path Name="Trazo" Data="M2.2,6.4 L4.8,9 L9.8,2.9" Margin="-1" Stroke="{StaticResource Blanco}"
+                    StrokeThickness="1.9" IsVisible="False" />
+            </Border>
+            <ContentPresenter Content="{TemplateBinding Content}" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
+          </StackPanel>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:checked /template/ Border#Caja">
+        <Setter Property="Background" Value="{StaticResource Granate}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Granate}" />
+      </Style>
+      <Style Selector="^:checked /template/ Path#Trazo">
+        <Setter Property="IsVisible" Value="True" />
+      </Style>
+    </ControlTheme>
+
+    <!-- Los botones de la hoja solo se ven en pantalla; llevan sus colores para no depender del tema. -->
+    <ControlTheme x:Key="Boton" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource Granate}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="3" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover">
+        <Setter Property="Background" Value="{StaticResource GranateFondoFoco}" />
+      </Style>
+      <Style Selector="^:focus-visible">
+        <Setter Property="BorderBrush" Value="{StaticResource Granate}" />
+      </Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="Opcion" TargetType="ComboBoxItem">
+      <Setter Property="Foreground" Value="{StaticResource Granate}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Name="PART_ContentPresenter" Background="{TemplateBinding Background}"
+                            Padding="{TemplateBinding Padding}" Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" />
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover">
+        <Setter Property="Background" Value="{StaticResource GranateFondoRaton}" />
+      </Style>
+      <Style Selector="^:selected">
+        <Setter Property="Background" Value="{StaticResource GranateFondoFoco}" />
+      </Style>
+    </ControlTheme>
+
+    <!--
+      Un valor que se escribe o se elige de una lista, como los desplegables de la web. La flecha
+      solo sale en pantalla. IsEditable lo pone quien lo usa y no este tema: al activarse vacía el
+      texto y, si llegara como estilo, con el enlace ya hecho, borraría el dato.
+    -->
+    <ControlTheme x:Key="ValorConLista" TargetType="ComboBox">
+      <Setter Property="Foreground" Value="{StaticResource Granate}" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="IsTabStop" Value="False" />
+      <Setter Property="KeyboardNavigation.TabNavigation" Value="Local" />
+      <Setter Property="ItemContainerTheme" Value="{StaticResource Opcion}" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBox Name="PART_EditableTextBox" Grid.Column="0" Theme="{StaticResource Valor}" MinHeight="0"
+                     FontSize="{TemplateBinding FontSize}" Text="{TemplateBinding Text, Mode=TwoWay}"
+                     Watermark="{TemplateBinding PlaceholderText}" />
+            <Border Name="Flecha" Grid.Column="1" Classes="soloPantalla" Width="18" Background="Transparent" Cursor="Hand">
+              <Path Data="M1,1 L5,5 L9,1" Stroke="{StaticResource Granate}" StrokeThickness="1.5"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <Popup Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen, Mode=TwoWay}"
+                   MinWidth="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}"
+                   MaxHeight="{TemplateBinding MaxDropDownHeight}" IsLightDismissEnabled="True" InheritsTransform="True">
+              <Border Background="{StaticResource Blanco}" BorderBrush="{StaticResource Granate}" BorderThickness="1">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                  <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                </ScrollViewer>
+              </Border>
+            </Popup>
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:disabled /template/ Border#Flecha">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+    </ControlTheme>
+  </local:DocumentPage.Resources>
+
   <StackPanel Margin="40">
-    <TextBlock Text="SOLICITUD DE ORDEN DE BUSCA Y CAPTURA" HorizontalAlignment="Center"
-               FontSize="18" FontWeight="Bold" Foreground="#8B0000" />
-    <TextBlock Margin="0,16,0,0" Text="{Binding FullName.Value}" Foreground="#8B0000" />
+
+    <TemplatedControl Theme="{StaticResource Membrete}" />
+
+    <TextBlock Text="SOLICITUD DE ORDEN DE BUSCA Y CAPTURA" Margin="0,16,0,40" HorizontalAlignment="Center"
+               FontSize="18" FontWeight="Bold" LetterSpacing="0.9" LineHeight="28" Foreground="{StaticResource Granate}" />
+
+    <!-- Fundamento legal -->
+    <Border BorderBrush="{StaticResource Granate}" BorderThickness="2" CornerRadius="4"
+            Background="{StaticResource CremaFuerte}" Padding="12">
+      <StackPanel>
+        <TextBlock Text="FUNDAMENTO LEGAL:" Margin="0,5,0,7" FontSize="12" FontWeight="Bold" LetterSpacing="0.3"
+                   LineHeight="16" Foreground="{StaticResource Granate}" />
+        <TextBox Theme="{StaticResource Detalle}" Margin="-2,0"
+                 Watermark="Art. 28 de la Constitución de San Andreas, garantizando los derechos del Art. 11.3 y Art. 19 (asistencia letrada y proceso justo)."
+                 Text="{Binding LegalBasis}" />
+      </StackPanel>
+    </Border>
+
+    <!-- I. Datos del proceso -->
+    <Border Classes="barra" Margin="0,24,0,0">
+      <TextBlock Classes="apartado" Text="I. DATOS DEL PROCESO" />
+    </Border>
+    <Border Classes="cuerpo">
+      <StackPanel Spacing="12">
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+          <HeaderedContentControl Grid.Column="0" Theme="{StaticResource Recuadro}" Classes="obligatorio" Header="Número de Causa">
+            <TextBox Theme="{StaticResource Dato}" Text="{Binding CaseNumber}" />
+          </HeaderedContentControl>
+          <HeaderedContentControl Grid.Column="1" Theme="{StaticResource Recuadro}" Classes="obligatorio" Header="Fecha">
+            <TextBox Theme="{StaticResource Dato}" Watermark="DD/MM/AAAA" Text="{Binding Date.Value}" />
+          </HeaderedContentControl>
+        </Grid>
+        <HeaderedContentControl Theme="{StaticResource Recuadro}" Classes="obligatorio" Header="Fiscal Solicitante">
+          <TextBox Theme="{StaticResource Dato}" Text="{Binding Prosecutor, UpdateSourceTrigger=LostFocus}" />
+        </HeaderedContentControl>
+        <HeaderedContentControl Theme="{StaticResource Recuadro}" Classes="obligatorio" Header="Tribunal Destinatario">
+          <TextBox Theme="{StaticResource Dato}" Text="{Binding Court, UpdateSourceTrigger=LostFocus}" />
+        </HeaderedContentControl>
+      </StackPanel>
+    </Border>
+
+    <!-- II. Persona a detener -->
+    <Border Classes="barra" Margin="0,16,0,0">
+      <TextBlock Classes="apartado" Text="II. PERSONA A DETENER" />
+    </Border>
+    <Border Classes="cuerpo">
+      <StackPanel Spacing="12">
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+          <HeaderedContentControl Grid.Column="0" Theme="{StaticResource Recuadro}" Classes="obligatorio" Header="Nombre Completo">
+            <TextBox Theme="{StaticResource Dato}" Watermark="Nombre y apellidos" Text="{Binding FullName.Value}" />
+          </HeaderedContentControl>
+          <HeaderedContentControl Grid.Column="1" Theme="{StaticResource Recuadro}" Header="Alias (si se conoce)">
+            <TextBox Theme="{StaticResource Dato}" Watermark="Apodos o nombres conocidos" Text="{Binding Alias}" />
+          </HeaderedContentControl>
+        </Grid>
+        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
+          <HeaderedContentControl Grid.Column="0" Theme="{StaticResource Recuadro}" Header="Identificación (DNI/ID)">
+            <TextBox Theme="{StaticResource Dato}" Watermark="Número de documento" Text="{Binding Identification.Value}" />
+          </HeaderedContentControl>
+          <HeaderedContentControl Grid.Column="1" Theme="{StaticResource Recuadro}" Header="Fecha de Nacimiento">
+            <TextBox Theme="{StaticResource Dato}" Watermark="DD/MM/AAAA" Text="{Binding BirthDate}" />
+          </HeaderedContentControl>
+          <HeaderedContentControl Grid.Column="2" Theme="{StaticResource Recuadro}" Header="Nacionalidad">
+            <TextBox Theme="{StaticResource Dato}" Watermark="País de origen" Text="{Binding Nationality}" />
+          </HeaderedContentControl>
+        </Grid>
+        <HeaderedContentControl Theme="{StaticResource Recuadro}" Header="Último Domicilio Conocido">
+          <TextBox Theme="{StaticResource Dato}" Watermark="Dirección completa" Text="{Binding LastAddress.Value}" />
+        </HeaderedContentControl>
+      </StackPanel>
+    </Border>
+
+    <!-- III. Motivo y hechos -->
+    <Border Classes="barra" Margin="0,16,0,0">
+      <TextBlock Classes="apartado" Text="III. MOTIVO Y HECHOS" />
+    </Border>
+    <Border Classes="cuerpo">
+      <Border Background="{StaticResource Blanco}" BorderBrush="{StaticResource GranateRecuadro}" BorderThickness="1"
+              Padding="10,8">
+        <TextBox Theme="{StaticResource Valor}" AcceptsReturn="True" LineHeight="20"
+                 Watermark="Describa los hechos que motivan la solicitud de orden de detención..."
+                 Text="{Binding Facts}" />
+      </Border>
+    </Border>
+
+    <!-- IV. Delitos imputados -->
+    <Border Classes="barra" Margin="0,16,0,0">
+      <TextBlock Classes="apartado" Text="IV. DELITOS IMPUTADOS" />
+    </Border>
+    <Border Classes="cuerpo" Padding="0">
+      <StackPanel>
+        <Border Classes="tabla">
+          <StackPanel>
+            <Grid ColumnDefinitions="48,184,*,128">
+              <Border Grid.Column="0" Classes="cabecera">
+                <TextBlock Text="N°" />
+              </Border>
+              <Border Grid.Column="1" Classes="cabecera">
+                <TextBlock Text="TIPIFICACIÓN" />
+              </Border>
+              <Border Grid.Column="2" Classes="cabecera">
+                <TextBlock Text="DELITO" />
+              </Border>
+              <Border Grid.Column="3" Classes="cabecera">
+                <TextBlock Text="GRAVEDAD" />
+              </Border>
+            </Grid>
+
+            <!-- El aspa de quitar queda en el margen de la hoja, fuera de la tabla, y por eso no se recorta. -->
+            <ItemsControl Name="Delitos" ItemsSource="{Binding Charges.Chosen}" ClipToBounds="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ChargeViewModel">
+                  <Grid ColumnDefinitions="48,184,*,128">
+                    <Border Grid.Column="0" Classes="celda numero">
+                      <TextBlock Text="{Binding Number}" />
+                    </Border>
+                    <Border Grid.Column="1" Classes="celda">
+                      <TextBox Theme="{StaticResource Valor}" LineHeight="20" Text="{Binding Article}" />
+                    </Border>
+                    <Border Grid.Column="2" Classes="celda">
+                      <TextBox Theme="{StaticResource Valor}" LineHeight="20" Text="{Binding Name}" />
+                    </Border>
+                    <Border Grid.Column="3" Classes="celda">
+                      <ComboBox Theme="{StaticResource ValorConLista}" IsEditable="True" TextBlock.LineHeight="20"
+                                ItemsSource="{x:Static vm:ChargeViewModel.Severities}" PlaceholderText="—"
+                                Text="{Binding Severity}" />
+                    </Border>
+                    <Button Grid.Column="3" Classes="soloPantalla" Theme="{StaticResource Boton}" Width="24" Height="24"
+                            Margin="0,0,-32,0" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="16"
+                            Content="×" ToolTip.Tip="Eliminar delito"
+                            Command="{Binding $parent[ItemsControl].((vm:WarrantRequestViewModel)DataContext).Charges.RemoveCommand}"
+                            CommandParameter="{Binding}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Sin delitos, la tabla sale con una fila en blanco, como la plantilla recién abierta. -->
+            <Grid ColumnDefinitions="48,184,*,128" IsVisible="{Binding !Charges.Chosen.Count}">
+              <Border Grid.Column="0" Classes="celda numero">
+                <TextBlock Text="1" />
+              </Border>
+              <Border Grid.Column="1" Classes="celda" />
+              <Border Grid.Column="2" Classes="celda">
+                <TextBlock Classes="aviso soloPantalla" Text="Añade los delitos con el buscador de abajo." />
+              </Border>
+              <Border Grid.Column="3" Classes="celda" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <!-- El buscador es el de la ventana principal; aquí va siempre en claro, porque el papel lo es. -->
+        <ThemeVariantScope Classes="soloPantalla" RequestedThemeVariant="Light">
+          <controls:ChargeSearch Margin="16,12,16,16" DataContext="{Binding Charges}" />
+        </ThemeVariantScope>
+      </StackPanel>
+    </Border>
+
+    <!-- V. Medidas solicitadas -->
+    <Border Classes="barra" Margin="0,16,0,0">
+      <TextBlock Classes="apartado" Text="V. MEDIDAS SOLICITADAS" />
+    </Border>
+    <Border Classes="cuerpo">
+      <StackPanel Spacing="8">
+        <CheckBox Theme="{StaticResource Marca}" Content="Detención y puesta a disposición del tribunal"
+                  IsChecked="{Binding Detention}" />
+        <CheckBox Theme="{StaticResource Marca}" Content="Autorización de allanamiento para localización (opcional)"
+                  IsChecked="{Binding HomeSearch}" />
+        <CheckBox Theme="{StaticResource Marca}" Content="Emisión de alertas a unidades policiales (opcional)"
+                  IsChecked="{Binding Alerts}" />
+      </StackPanel>
+    </Border>
+
+    <!-- VI. Pruebas y evidencias adjuntas -->
+    <Border Classes="barra" Margin="0,16,0,0">
+      <TextBlock Classes="apartado" Text="VI. PRUEBAS Y EVIDENCIAS ADJUNTAS" />
+    </Border>
+    <Border Classes="cuerpo">
+      <StackPanel Spacing="16">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="rotulo" Text="Tipos de Pruebas a Presentar:" />
+          <ItemsControl ItemsSource="{Binding EvidenceKinds}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel ItemSpacing="16" LineSpacing="16" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:EvidenceKindOption">
+                <CheckBox Theme="{StaticResource Marca}" Padding="6,0,0,0" Content="{Binding Name}"
+                          IsChecked="{Binding IsChecked}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <StackPanel Spacing="12">
+          <TextBlock Classes="rotulo" Text="Detalle de Pruebas:" />
+          <ItemsControl Name="Pruebas" ItemsSource="{Binding Evidence}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="12" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:EvidenceViewModel">
+                <Border Background="{StaticResource Blanco}" BorderBrush="{StaticResource GranateRecuadro}"
+                        BorderThickness="1" Padding="12">
+                  <StackPanel Spacing="8">
+                    <Panel>
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Theme="{StaticResource Trazo}" Foreground="{StaticResource Tinta}"
+                                  Data="{Binding Kind, Converter={x:Static local:WarrantPage.KindIcon}}" />
+                        <TextBlock Classes="rotulo" Text="{Binding Heading}" />
+                      </StackPanel>
+                      <Panel Classes="soloPantalla" Margin="0,-4" HorizontalAlignment="Right">
+                        <Button Theme="{StaticResource Boton}" IsVisible="{Binding CanRemove}" ToolTip.Tip="Eliminar prueba"
+                                Command="{Binding $parent[ItemsControl].((vm:WarrantRequestViewModel)DataContext).RemoveEvidenceCommand}"
+                                CommandParameter="{Binding}">
+                          <PathIcon Theme="{StaticResource Trazo}" Data="{StaticResource IconoPapelera}" />
+                        </Button>
+                      </Panel>
+                    </Panel>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                      <HeaderedContentControl Grid.Column="0" Theme="{StaticResource Renglon}" Header="Tipo:">
+                        <!-- El del Informe TI lo pone Tai y no se cambia. -->
+                        <ComboBox Theme="{StaticResource ValorConLista}" IsEditable="True" FontSize="12"
+                                  TextBlock.LineHeight="16" IsEnabled="{Binding CanRemove}"
+                                  ItemsSource="{x:Static vm:WarrantRequestViewModel.EvidenceKindNames}"
+                                  PlaceholderText="Seleccionar tipo" Text="{Binding Kind}" />
+                      </HeaderedContentControl>
+                      <HeaderedContentControl Grid.Column="1" Theme="{StaticResource Renglon}" Header="Enlace/URL:">
+                        <TextBox Theme="{StaticResource Detalle}" Watermark="https://..." Text="{Binding Link}" />
+                      </HeaderedContentControl>
+                    </Grid>
+                    <HeaderedContentControl Theme="{StaticResource Renglon}" Header="Descripción:">
+                      <TextBox Theme="{StaticResource Detalle}" Watermark="Descripción de la prueba..."
+                               Text="{Binding Description.Value}" />
+                    </HeaderedContentControl>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <Button Classes="soloPantalla" Theme="{StaticResource Boton}" HorizontalAlignment="Left" Padding="12,6"
+                BorderBrush="{StaticResource Granate}" Command="{Binding AddEvidenceCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Theme="{StaticResource Trazo}" Width="14" Height="14" Data="{StaticResource IconoMas}" />
+            <TextBlock Text="Agregar Prueba" LineHeight="16" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Border>
+
+    <!-- Firma del fiscal solicitante -->
+    <Separator Theme="{StaticResource Adorno}" Margin="0,16,0,0" />
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,24,0,0">
+      <TextBlock Classes="formula" Text="Es justicia que pido en" />
+      <Border Classes="raya" Width="176">
+        <TextBox Theme="{StaticResource Valor}" TextAlignment="Center" HorizontalAlignment="Stretch" Watermark="Ciudad"
+                 Text="{Binding SignPlace, UpdateSourceTrigger=LostFocus}" />
+      </Border>
+      <TextBlock Classes="formula" Text=", a" />
+      <Border Classes="raya" Width="127">
+        <TextBox Theme="{StaticResource Valor}" Watermark="DD/MM/AAAA" Text="{Binding SignDate.Value}" />
+      </Border>
+    </StackPanel>
+
+    <HeaderedContentControl Name="Firma" Theme="{StaticResource Firma}" Margin="0,49,0,0" Header="FISCAL SOLICITANTE"
+                            Content="{Binding Prosecutor}" Classes.pendiente="{Binding NeedsProsecutor}" />
+
+    <Separator Theme="{StaticResource AdornoTriple}" Margin="0,32,0,0" />
+
+    <!-- Resolución judicial: la rellena el tribunal a mano y sale siempre en blanco. -->
+    <Border Margin="0,16,0,0" BorderBrush="{StaticResource Granate}" BorderThickness="2"
+            Background="{StaticResource CremaMedia}" Padding="16">
+      <StackPanel>
+        <TextBlock Classes="tribunal" Text="RESOLUCIÓN JUDICIAL (USO EXCLUSIVO DEL TRIBUNAL)" />
+
+        <StackPanel Orientation="Horizontal" Spacing="24" Margin="0,16,0,0">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Ellipse Classes="opcion" />
+            <TextBlock Classes="rotulo" Text="Autorizar" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Ellipse Classes="opcion" />
+            <TextBlock Classes="rotulo" Text="Denegar" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Ellipse Classes="opcion" />
+            <TextBlock Classes="rotulo" Text="Autorizar con condiciones" />
+          </StackPanel>
+        </StackPanel>
+
+        <Grid Margin="0,16,0,0" ColumnDefinitions="*,*" ColumnSpacing="16">
+          <HeaderedContentControl Grid.Column="0" Theme="{StaticResource Recuadro}" Header="Fecha" />
+          <HeaderedContentControl Grid.Column="1" Theme="{StaticResource Recuadro}" Header="Hora" />
+        </Grid>
+
+        <Border Margin="0,16,0,0" Padding="0,128,0,0" BorderBrush="{StaticResource GranateRecuadro}" BorderThickness="0,1,0,0">
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="48">
+            <StackPanel Grid.Column="0">
+              <Rectangle Height="2" Fill="{StaticResource Granate}" />
+              <TextBlock Classes="tribunal" Margin="0,8,0,0" Text="JUEZ" />
+              <TextBlock Classes="hueco" Margin="0,2,0,0" Text="[Nombre y firma]" />
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+              <Rectangle Height="2" Fill="{StaticResource Granate}" />
+              <TextBlock Classes="tribunal" Margin="0,8,0,0" Text="FECHA Y SELLO" />
+              <TextBlock Classes="hueco" Margin="0,2,0,0" Text="[Sello del Tribunal]" />
+            </StackPanel>
+          </Grid>
+        </Border>
+      </StackPanel>
+    </Border>
   </StackPanel>
 </local:DocumentPage>

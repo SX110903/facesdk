@@ -1,4 +1,3 @@
-<!-- Los colores van escritos aquí para que la hoja se vea igual con el tema oscuro. -->
 <local:DocumentPage xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="using:Tai.App.ViewModels"
@@ -10,23 +9,22 @@
                     TextElement.Foreground="#000000">
 
   <!-- Los colores, tamaños y textos son los de la plantilla TI de fiscalia-documento. -->
-  <local:DocumentPage.Resources>
-    <SolidColorBrush x:Key="Granate" Color="#8B0000" />
-    <SolidColorBrush x:Key="GranateTexto" Color="#B38B0000" />
-    <SolidColorBrush x:Key="GranateSuave" Color="#998B0000" />
-    <SolidColorBrush x:Key="GranateMarco" Color="#668B0000" />
-    <SolidColorBrush x:Key="GranatePista" Color="#4D8B0000" />
-    <SolidColorBrush x:Key="GranateFondoFoco" Color="#1A8B0000" />
-    <SolidColorBrush x:Key="GranateFondoRaton" Color="#0F8B0000" />
-    <SolidColorBrush x:Key="Dorado" Color="#D4AF37" />
-    <SolidColorBrush x:Key="Filete" Color="#99D4AF37" />
-    <SolidColorBrush x:Key="FileteSuave" Color="#66D4AF37" />
-    <SolidColorBrush x:Key="Crema" Color="#26F5F5DC" />
-    <SolidColorBrush x:Key="Resultado" Color="#40D4AF37" />
-    <SolidColorBrush x:Key="Blanco" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="BlancoSuave" Color="#E6FFFFFF" />
-    <SolidColorBrush x:Key="Negro" Color="#000000" />
+  <local:DocumentPage.Styles>
+    <StyleInclude Source="avares://Tai/Informes/Hoja.axaml" />
 
+    <Style Selector="TextBlock.textoBarra">
+      <Setter Property="Foreground" Value="{StaticResource Blanco}" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.rejilla">
+      <Setter Property="BorderBrush" Value="{StaticResource Filete}" />
+      <Setter Property="BorderThickness" Value="1,1,0,0" />
+    </Style>
+  </local:DocumentPage.Styles>
+
+  <local:DocumentPage.Resources>
     <!-- Etiqueta y valor en la misma celda, con su filete a la derecha y abajo. -->
     <ControlTheme x:Key="Campo" TargetType="HeaderedContentControl">
       <Setter Property="Focusable" Value="False" />
@@ -43,106 +41,11 @@
         </ControlTemplate>
       </Setter>
     </ControlTheme>
-
-    <!-- Se escribe sobre el propio documento. La pista de los campos vacíos no sale en la imagen. -->
-    <ControlTheme x:Key="Valor" TargetType="TextBox">
-      <Setter Property="FontSize" Value="14" />
-      <Setter Property="Foreground" Value="{StaticResource Granate}" />
-      <Setter Property="CaretBrush" Value="{StaticResource Granate}" />
-      <Setter Property="SelectionBrush" Value="{StaticResource Dorado}" />
-      <Setter Property="SelectionForegroundBrush" Value="{StaticResource Granate}" />
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="VerticalAlignment" Value="Top" />
-      <Setter Property="MinHeight" Value="20" />
-      <Setter Property="Template">
-        <ControlTemplate>
-          <Border Name="Fondo" Background="{TemplateBinding Background}" CornerRadius="2" Padding="2,0">
-            <Panel>
-              <TextBlock Name="Pista" Text="{TemplateBinding Watermark}" Foreground="{StaticResource GranatePista}"
-                         FontStyle="Italic" FontSize="{TemplateBinding FontSize}" TextWrapping="Wrap"
-                         TextAlignment="{TemplateBinding TextAlignment}"
-                         IsVisible="{TemplateBinding Text, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
-              <TextPresenter Name="PART_TextPresenter"
-                             Text="{TemplateBinding Text, Mode=TwoWay}"
-                             CaretIndex="{TemplateBinding CaretIndex}"
-                             SelectionStart="{TemplateBinding SelectionStart}"
-                             SelectionEnd="{TemplateBinding SelectionEnd}"
-                             TextAlignment="{TemplateBinding TextAlignment}"
-                             TextWrapping="{TemplateBinding TextWrapping}"
-                             LineHeight="{TemplateBinding LineHeight}"
-                             SelectionBrush="{TemplateBinding SelectionBrush}"
-                             SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
-                             CaretBrush="{TemplateBinding CaretBrush}" />
-            </Panel>
-          </Border>
-        </ControlTemplate>
-      </Setter>
-      <Style Selector="^:pointerover /template/ Border#Fondo">
-        <Setter Property="Background" Value="{StaticResource GranateFondoRaton}" />
-      </Style>
-      <Style Selector="^:focus /template/ Border#Fondo">
-        <Setter Property="Background" Value="{StaticResource GranateFondoFoco}" />
-      </Style>
-    </ControlTheme>
   </local:DocumentPage.Resources>
-
-  <local:DocumentPage.Styles>
-    <Style Selector="Border.barra">
-      <Setter Property="Background" Value="{StaticResource Granate}" />
-      <Setter Property="Padding" Value="16,8" />
-    </Style>
-    <Style Selector="TextBlock.textoBarra">
-      <Setter Property="Foreground" Value="{StaticResource Blanco}" />
-      <Setter Property="FontSize" Value="14" />
-      <Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="HorizontalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Border.rejilla">
-      <Setter Property="BorderBrush" Value="{StaticResource Filete}" />
-      <Setter Property="BorderThickness" Value="1,1,0,0" />
-    </Style>
-    <Style Selector="TextBlock.etiqueta">
-      <Setter Property="Foreground" Value="{StaticResource Granate}" />
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="FontWeight" Value="Bold" />
-    </Style>
-    <Style Selector="Rectangle.rombo">
-      <Setter Property="RenderTransform" Value="rotate(45deg)" />
-    </Style>
-    <Style Selector="Rectangle.filo">
-      <Setter Property="Height" Value="1" />
-      <Setter Property="Fill" Value="{StaticResource Filete}" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Rectangle.lineaFirma">
-      <Setter Property="Fill" Value="{StaticResource Granate}" />
-    </Style>
-    <Style Selector="Rectangle.lineaFirma.pendiente">
-      <Setter Property="Fill" Value="{StaticResource GranateMarco}" />
-    </Style>
-
-    <!-- En la imagen exportada no hay pistas ni avisos de pantalla. -->
-    <Style Selector="local|ReportPage:exportar TextBox /template/ TextBlock#Pista">
-      <Setter Property="Opacity" Value="0" />
-    </Style>
-    <Style Selector="local|ReportPage:exportar :is(Control).soloPantalla">
-      <Setter Property="IsVisible" Value="False" />
-    </Style>
-  </local:DocumentPage.Styles>
 
   <StackPanel Margin="40">
 
-    <!-- Membrete -->
-    <Border BorderBrush="{StaticResource Granate}" BorderThickness="0,0,0,2" Padding="0,0,0,16">
-      <StackPanel Orientation="Horizontal">
-        <Image Source="/Recursos/sello.png" Width="64" Height="64" RenderOptions.BitmapInterpolationMode="HighQuality" />
-        <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
-          <TextBlock Text="FISCALÍA DEL DISTRITO" FontSize="18" FontWeight="Bold" Foreground="{StaticResource Granate}" />
-          <TextBlock Text="CONDADO DE LOS SANTOS" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Granate}" />
-        </StackPanel>
-      </StackPanel>
-    </Border>
+    <TemplatedControl Theme="{StaticResource Membrete}" />
 
     <TextBlock Text="INFORME TÉCNICO TI — RECONOCIMIENTO FACIAL" Margin="0,40,0,16" HorizontalAlignment="Center"
                FontSize="18" FontWeight="Bold" Foreground="{StaticResource Granate}" />
@@ -285,41 +188,10 @@
     </Border>
 
     <!-- Firma del agente resolutor -->
-    <Grid Margin="0,32,0,0" ColumnDefinitions="*,Auto,*">
-      <Rectangle Grid.Column="0" Classes="filo" />
-      <Rectangle Grid.Column="1" Classes="rombo" Width="8" Height="8" Margin="12,0"
-                 Stroke="{StaticResource Filete}" StrokeThickness="1" />
-      <Rectangle Grid.Column="2" Classes="filo" />
-    </Grid>
-
-    <StackPanel Width="320" Margin="0,40,0,0" HorizontalAlignment="Center">
-      <Panel Height="96">
-        <Viewbox HorizontalAlignment="Center" VerticalAlignment="Center" StretchDirection="DownOnly">
-          <TextBlock Text="{Binding Agent}" FontFamily="avares://Tai/Recursos/Fuentes/Caveat.ttf#Caveat" FontSize="40"
-                     Foreground="{StaticResource Granate}" />
-        </Viewbox>
-        <TextBlock Text="Pendiente de firma" HorizontalAlignment="Center" VerticalAlignment="Center"
-                   FontSize="10" FontStyle="Italic" Foreground="{StaticResource GranatePista}"
-                   IsVisible="{Binding NeedsAgent}" />
-      </Panel>
-      <Grid Margin="0,4,0,12" ColumnDefinitions="12,*,12">
-        <Rectangle Grid.Column="0" Height="1" Fill="{StaticResource Dorado}" VerticalAlignment="Center" />
-        <Rectangle Grid.Column="1" Height="2" Classes="lineaFirma" Classes.pendiente="{Binding NeedsAgent}" />
-        <Rectangle Grid.Column="2" Height="1" Fill="{StaticResource Dorado}" VerticalAlignment="Center" />
-      </Grid>
-      <TextBlock Text="AGENTE RESOLUTOR — TI" HorizontalAlignment="Center" Classes="etiqueta" />
-      <TextBlock Text="{Binding Agent}" HorizontalAlignment="Center" Margin="0,4,0,0" FontSize="12" FontWeight="Medium"
-                 Foreground="{StaticResource GranateSuave}" />
-    </StackPanel>
-    <Grid Margin="0,32,0,0" ColumnDefinitions="*,Auto,*">
-      <Rectangle Grid.Column="0" Classes="filo" Fill="{StaticResource FileteSuave}" />
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0">
-        <Rectangle Classes="rombo" Width="6" Height="6" Fill="{StaticResource FileteSuave}" />
-        <Rectangle Classes="rombo" Width="6" Height="6" Margin="4,0" Fill="{StaticResource GranatePista}" />
-        <Rectangle Classes="rombo" Width="6" Height="6" Fill="{StaticResource FileteSuave}" />
-      </StackPanel>
-      <Rectangle Grid.Column="2" Classes="filo" Fill="{StaticResource FileteSuave}" />
-    </Grid>
+    <Separator Theme="{StaticResource Adorno}" Margin="0,32,0,0" />
+    <HeaderedContentControl Theme="{StaticResource Firma}" Margin="0,40,0,0" Header="AGENTE RESOLUTOR — TI"
+                            Content="{Binding Agent}" Classes.pendiente="{Binding NeedsAgent}" />
+    <Separator Theme="{StaticResource AdornoTriple}" Margin="0,32,0,0" />
 
     <!-- Pie de confidencialidad -->
     <Border Margin="0,24,0,0" Padding="0,16,0,0" BorderBrush="{StaticResource Granate}" BorderThickness="0,2,0,0">
