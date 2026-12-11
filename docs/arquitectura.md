@@ -114,7 +114,7 @@ La ventana sigue MVVM con lo que ya traen .NET y Avalonia (`INotifyPropertyChang
 
 La primera versión abría fiscalia-documento con los datos en el enlace, pero obligaba a pasar por el navegador y a pegar la foto a mano. Ahora la plantilla está en `Informes/ReportPage.axaml`, con los mismos campos, colores y valores de partida que `TiFacialTemplate.tsx` en la web; si uno cambia hay que cambiar el otro. Los textos que salen de la ficha (`TiReport` en el núcleo) son `DerivedText`: siguen a la ficha hasta que el usuario los toca, y una captura nueva los repone.
 
-La misma página sirve para la ventana del informe y para la imagen: `ReportImage` la mide fuera de pantalla y la pinta en un `RenderTargetBitmap` al doble de resolución, con `IsExport` para que no salgan las pistas de los campos vacíos. La foto de la ficha se recorta con la posición aproximada que da `FichaReader`, ajustada mirando los píxeles (`FacePhoto`).
+La misma página sirve para la ventana del informe y para la imagen: `ReportImage` la mide fuera de pantalla y la pinta en un `RenderTargetBitmap` al doble de resolución, con `IsExport` para que no salgan las pistas de los campos vacíos. `ReportPdf` mete esa misma imagen en un PDF de una página con SkiaSharp, de modo que el PNG y el PDF son idénticos; un PDF vectorial exigiría pintar los controles de Avalonia sobre un lienzo de Skia, que Avalonia no expone. La foto de la ficha se recorta con la posición aproximada que da `FichaReader`, ajustada mirando los píxeles (`FacePhoto`).
 
 ### 6. Velopack para instalar y actualizar
 

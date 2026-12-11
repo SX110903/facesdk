@@ -155,7 +155,7 @@
         "type": "Project",
         "dependencies": {
           "SkiaSharp": "[2.88.9, )",
-          "Tai.Core": "[2.0.0, )"
+          "Tai.Core": "[2.0.1, )"
         }
       },
       "SkiaSharp": {

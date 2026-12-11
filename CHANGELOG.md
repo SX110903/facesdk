@@ -4,6 +4,16 @@ Aquí se apuntan los cambios de cada versión. El formato sigue [Keep a Changelo
 
 ## [Sin publicar]
 
+## [2.0.1] - 2026-12-11
+
+### Añadido
+
+- El Informe TI se guarda también en PDF, desde «Guardar PDF…» en la ventana principal y en la ventana del informe. Es un PDF de una página del tamaño del informe, con la misma imagen que se copia, así que lo entregado es idéntico en los dos formatos.
+
+### Corregido
+
+- El README decía que se admitían capturas TIFF; los formatos son PNG, JPG, BMP, GIF y WEBP.
+
 ## [2.0.0] - 2026-12-11
 
 ### Añadido

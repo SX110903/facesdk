@@ -1,3 +1,4 @@
+using System.Text;
 using Tai.App.Input;
 using Tai.App.Tests.Muestras;
 using Tai.App.ViewModels;
@@ -35,7 +36,8 @@ public class ReportViewModelTests
         Assert.Equal("Marta Ibáñez Cano #ZT4R", report.Caption.Value);
         Assert.Equal(TiReport.Observations(Marta), report.Observations.Value);
         Assert.Equal(TiReport.Date(DateTimeOffset.Now), report.Date.Value);
-        Assert.Equal("Informe TI Marta Ibáñez Cano #ZT4R.png", report.SuggestedFileName);
+        Assert.Equal("Informe TI Marta Ibáñez Cano #ZT4R.png", report.SuggestedFileName("png"));
+        Assert.Equal("Informe TI Marta Ibáñez Cano #ZT4R.pdf", report.SuggestedFileName("pdf"));
         return Task.CompletedTask;
     });
 
@@ -112,10 +114,39 @@ public class ReportViewModelTests
         bench.Report.Match = "97 %";
         using var destination = new MemoryStream();
 
-        await bench.Report.SaveAsync(() => Task.FromResult<Stream>(new NonClosingStream(destination)), "informe.png");
+        await bench.Report.SavePngAsync(() => Task.FromResult<Stream>(new NonClosingStream(destination)), "informe.png");
 
         Assert.StartsWith("PNG guardado: informe.png", bench.Report.Feedback, StringComparison.Ordinal);
         Assert.Equal((8, 8), CaptureSource.SizeOf(destination.ToArray()));
+    });
+
+    [Fact]
+    public Task Saves_the_pdf_through_the_stream_it_is_given() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        bench.Report.UseFicha(Marta);
+        bench.Report.Agent = "Ana Ruiz [1234]";
+        bench.Report.Ticket = "4821";
+        bench.Report.Match = "97 %";
+        using var destination = new MemoryStream();
+
+        await bench.Report.SavePdfAsync(() => Task.FromResult<Stream>(new NonClosingStream(destination)), "informe.pdf");
+
+        Assert.Equal("PDF guardado: informe.pdf", bench.Report.Feedback);
+        Assert.Equal("%PDF-", Encoding.ASCII.GetString(destination.ToArray(), 0, 5));
+    });
+
+    [Fact]
+    public Task Warns_when_the_saved_report_lacks_data() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        bench.Report.UseFicha(Marta);
+        bench.Report.Agent = "Ana Ruiz [1234]";
+
+        await bench.Report.SavePdfAsync(() => Task.FromResult<Stream>(new MemoryStream()), "informe.pdf");
+
+        Assert.Equal("PDF guardado, pero le falta el ticket y la coincidencia.", bench.Report.Feedback);
+        Assert.Equal(StatusKind.Warning, bench.Main.StatusKind);
     });
 
     [Fact]

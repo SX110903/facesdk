@@ -90,6 +90,9 @@ public partial class MainWindow : Window
         _report.Activate();
     }
 
+    private async void OnSavePdfClick(object? sender, RoutedEventArgs e) =>
+        await ReportFiles.SavePdfAsync(this, _viewModel.Report);
+
     private async void OnOpenClick(object? sender, RoutedEventArgs e)
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions

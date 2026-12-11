@@ -46,7 +46,7 @@ Abre la Ficha Gubernamental en el MDC y pásale la captura a Tai de una de estas
 - Arrastrar el archivo a la ventana.
 - El botón Abrir… para elegir el archivo.
 
-Acepta PNG, JPG, BMP, GIF y TIFF de hasta 20 MB.
+Acepta PNG, JPG, BMP, GIF y WEBP de hasta 20 MB.
 
 Tai rellena nombre, código, género, edad, raza, residencia, ByC activos, BOLO y arrestos. Todos los campos se pueden editar. Los que Tai no ha leído con seguridad salen resaltados: compáralos con la captura antes de copiar. Pasa sobre todo con el código, donde el OCR confunde la O con el 0 o la I con el 1. Al cambiar un campo, los mensajes se actualizan.
 
@@ -78,7 +78,7 @@ Debajo de los mensajes está el Informe Técnico TI de reconocimiento facial, co
 - Se escribe una vez y se recuerda: agente resolutor y solicitante, como «Nombre [placa]». La primera vez, el campo del agente sale resaltado.
 - Se escribe en cada caso: ticket, coincidencia (%) y, si quieres, el enlace de los roles.
 
-Copiar informe (Ctrl+5) deja el informe como imagen en el portapapeles, listo para pegar con Ctrl+V donde lo entregues. Ver informe lo abre en una ventana donde se puede cambiar cualquier campo escribiendo encima, poner otra foto (pégala con Ctrl+V o arrástrala) y guardarlo como PNG.
+Copiar informe (Ctrl+5) deja el informe como imagen en el portapapeles, listo para pegar con Ctrl+V donde lo entregues. Guardar PDF… lo guarda como PDF de una página, con la misma imagen. Ver informe lo abre en una ventana donde se puede cambiar cualquier campo escribiendo encima, poner otra foto (pégala con Ctrl+V o arrástrala) y guardarlo como PDF o como PNG.
 
 ## Requisitos
 

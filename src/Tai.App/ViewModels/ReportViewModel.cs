@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows.Input;
 using Avalonia.Media.Imaging;
+using Tai.App.Informes;
 using Tai.App.Input;
 using Tai.App.Platform;
 using Tai.App.Settings;
@@ -152,14 +153,12 @@ internal sealed class ReportViewModel : Observable
 
     public ICommand CopyCommand { get; }
 
-    public string SuggestedFileName
+    /// <summary>El nombre que se propone al guardar, con la extensión del formato elegido.</summary>
+    public string SuggestedFileName(string extension)
     {
-        get
-        {
-            var name = $"Informe TI {Caption.Value}".Trim();
-            var invalid = Path.GetInvalidFileNameChars();
-            return new string(name.Where(c => !invalid.Contains(c)).ToArray()) + ".png";
-        }
+        var name = $"Informe TI {Caption.Value}".Trim();
+        var invalid = Path.GetInvalidFileNameChars();
+        return new string(name.Where(c => !invalid.Contains(c)).ToArray()) + "." + extension;
     }
 
     /// <summary>Una captura nueva: se recorta su foto y los datos de la ficha vuelven a mandar.</summary>
@@ -210,23 +209,29 @@ internal sealed class ReportViewModel : Observable
         }
     }
 
-    public async Task SaveAsync(Func<Task<Stream>> open, string shownName)
+    public Task SavePngAsync(Func<Task<Stream>> open, string shownName) =>
+        SaveAsync(open, shownName, "PNG", (image, destination) => image.Save(destination));
+
+    public Task SavePdfAsync(Func<Task<Stream>> open, string shownName) =>
+        SaveAsync(open, shownName, "PDF", ReportPdf.Write);
+
+    private async Task SaveAsync(Func<Task<Stream>> open, string shownName, string format, Action<Bitmap, Stream> write)
     {
         try
         {
             using var image = _render(this);
             using var destination = await open().ConfigureAwait(true);
-            image.Save(destination);
+            write(image, destination);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Tell("No he podido guardar el PNG: " + e.Message, StatusKind.Error);
+            Tell($"No he podido guardar el {format}: " + e.Message, StatusKind.Error);
             return;
         }
 
         var missing = Missing();
         Tell(
-            missing.Length > 0 ? $"PNG guardado, pero le falta {missing}." : "PNG guardado: " + shownName,
+            missing.Length > 0 ? $"{format} guardado, pero le falta {missing}." : $"{format} guardado: " + shownName,
             missing.Length > 0 ? StatusKind.Warning : StatusKind.Success);
     }
 

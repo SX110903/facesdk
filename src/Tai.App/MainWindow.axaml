@@ -373,14 +373,21 @@
                       <TextBlock Text="Copiar informe" />
                     </StackPanel>
                   </Button>
-                  <Button DockPanel.Dock="Left" Margin="10,0,0,0" Click="OnReportClick">
+                  <Button DockPanel.Dock="Left" Margin="10,0,0,0" Click="OnSavePdfClick"
+                          ToolTip.Tip="Guarda el informe como PDF de una página">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                       <PathIcon Data="{StaticResource IconoDocumento}" />
+                      <TextBlock Text="Guardar PDF…" />
+                    </StackPanel>
+                  </Button>
+                  <Button DockPanel.Dock="Left" Margin="10,0,0,0" Click="OnReportClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <PathIcon Data="{StaticResource IconoImagen}" />
                       <TextBlock Text="Ver informe" />
                     </StackPanel>
                   </Button>
                   <TextBlock Classes="pista" Margin="16,0,0,0" VerticalAlignment="Center"
-                             Text="Sale como imagen, lista para pegar con Ctrl+V. En «Ver informe» puedes cambiar cualquier campo o la foto." />
+                             Text="Copiado sale como imagen para pegar con Ctrl+V. En «Ver informe» puedes cambiar cualquier campo o la foto." />
                 </DockPanel>
               </Grid>
             </Border>

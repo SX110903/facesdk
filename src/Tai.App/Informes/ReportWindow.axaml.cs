@@ -31,23 +31,9 @@ public partial class ReportWindow : Window
         AddHandler(KeyDownEvent, OnKeyDownTunnel, RoutingStrategies.Tunnel);
     }
 
-    private async void OnSaveClick(object? sender, RoutedEventArgs e)
-    {
-        var pictures = await StorageProvider.TryGetWellKnownFolderAsync(WellKnownFolder.Pictures);
-        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = "Guardar el informe",
-            SuggestedFileName = _report.SuggestedFileName,
-            SuggestedStartLocation = pictures,
-            DefaultExtension = "png",
-            FileTypeChoices = [new FilePickerFileType("Imagen PNG") { Patterns = ["*.png"], MimeTypes = ["image/png"] }],
-        });
+    private async void OnSavePngClick(object? sender, RoutedEventArgs e) => await ReportFiles.SavePngAsync(this, _report);
 
-        if (file is not null)
-        {
-            await _report.SaveAsync(file.OpenWriteAsync, file.Name);
-        }
-    }
+    private async void OnSavePdfClick(object? sender, RoutedEventArgs e) => await ReportFiles.SavePdfAsync(this, _report);
 
     // Ctrl+V con una imagen copiada cambia la foto; con texto, pega en el campo como siempre.
     private async void OnKeyDownTunnel(object? sender, KeyEventArgs e)
