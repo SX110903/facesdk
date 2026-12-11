@@ -8,6 +8,7 @@ Tai tiene cuatro proyectos, sus tests y una herramienta:
 - `tests/Tai.Core.Tests` (xUnit v3, net10.0). Solo prueba `Tai.Core`.
 - `src/Tai.Updates` (net10.0). Las actualizaciones con Velopack: `Updater` busca, descarga y deja la versión nueva para aplicarla al cerrar, e `Installer` dice qué versión hay instalada. La llamada a `VelopackApp` va en el `Main` de la app, porque `vpk` comprueba que esté ahí al empaquetar. `tests/Tai.Updates.Tests` prueba la política de esperas y reintentos con un Velopack de mentira.
 - `tests/Tai.Ocr.Tests` (xUnit v3, net10.0). Dibuja fichas con SkiaSharp y datos inventados, las pasa por `CaptureReader` con el motor incluido y comprueba los nueve campos; también lee `docs/img/ficha-ejemplo.png`. Con `TAI_CAPTURAS` apuntando a una carpeta de capturas reales, que no están en el repositorio, las comprueba también.
+- `web/`: la página de descarga y ayuda, en HTML y CSS sin dependencias. Vercel la sirve tal cual con el `vercel.json` de la raíz; la versión que muestra la toma de la última release de GitHub y, si no puede, deja la que lleva escrita.
 
 Dentro de `Tai.Core` hay tres carpetas:
 
