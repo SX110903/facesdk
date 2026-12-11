@@ -28,7 +28,7 @@ internal sealed class TesseractEngine : IDisposable
         _handle = handle;
     }
 
-    public static TesseractEngine Open(byte[] model)
+    public static TesseractEngine Open(ReadOnlySpan<byte> model)
     {
         var handle = NativeMethods.TessBaseAPICreate();
         try

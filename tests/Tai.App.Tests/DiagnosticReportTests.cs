@@ -65,6 +65,22 @@ public class DiagnosticReportTests
     });
 
     [Fact]
+    public Task Says_how_long_each_step_took_and_the_memory_in_use() => Ui.RunAsync(async () =>
+    {
+        using var bench = Workbench.WithCapture();
+        var reportPath = Path.Combine(bench.Directory, "informe.txt");
+
+        await DiagnosticReport.RunAsync(reportPath, bench.CapturePath(), bench.Engine, () => Task.CompletedTask);
+
+        var report = await File.ReadAllTextAsync(reportPath);
+        Assert.Matches(@"Arranque: \d+ ms", report);
+        Assert.Matches(@"Ventana principal: OK \(\d+ ms\)", report);
+        Assert.Matches(@"Lectura en \d+ ms: ", report);
+        Assert.Matches(@"Informe TI: informe\.png \(\d+ x \d+ px\), dibujado en \d+ ms", report);
+        Assert.Matches(@"Memoria: \d+ MB", report);
+    });
+
+    [Fact]
     public Task Without_an_engine_it_still_finishes_well() => Ui.RunAsync(async () =>
     {
         using var bench = Workbench.WithoutEngine();

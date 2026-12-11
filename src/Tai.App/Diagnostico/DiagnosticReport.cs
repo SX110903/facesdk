@@ -18,8 +18,9 @@ namespace Tai.App.Diagnostico;
 /// <c>Tai --diagnostico informe.txt [captura.png]</c>. Escribe en un archivo lo necesario para
 /// reportar un fallo y, si se le da una captura, lo que lee de ella y el informe TI que saldría,
 /// en un PNG al lado. En CI sirve de prueba de humo: si termina con 0, la ventana, el motor de
-/// lectura y el dibujo del informe se han podido cargar. El mismo resumen del entorno es lo que
-/// copia el botón «Informar de un problema».
+/// lectura y el dibujo del informe se han podido cargar, y deja escrito cuánto ha tardado cada
+/// cosa y la memoria que ocupa Tai en ese sistema. El mismo resumen del entorno es lo que copia
+/// el botón «Informar de un problema».
 /// </summary>
 internal static class DiagnosticReport
 {
@@ -63,9 +64,11 @@ internal static class DiagnosticReport
         try
         {
             AppendEnvironment(report);
+            report.AppendLine($"Arranque: {Milliseconds(SinceProcessStart())}");
 
+            var clock = Stopwatch.StartNew();
             await checkMainWindow().ConfigureAwait(true);
-            report.AppendLine("Ventana principal: OK");
+            report.AppendLine($"Ventana principal: OK ({Milliseconds(clock.Elapsed)})");
 
             ITextRecognizer? recognizer;
             try
@@ -90,6 +93,8 @@ internal static class DiagnosticReport
                     await ReadSampleAsync(imagePath, Path.ChangeExtension(reportPath, ".png"), recognizer, report).ConfigureAwait(true);
                 }
             }
+
+            report.AppendLine($"Memoria: {Environment.WorkingSet / (1024 * 1024)} MB");
         }
         catch (Exception e)
         {
@@ -114,7 +119,7 @@ internal static class DiagnosticReport
         var image = CaptureSource.FromFile(imagePath);
         var clock = Stopwatch.StartNew();
         var reading = await Task.Run(() => new CaptureReader(recognizer).ReadAsync(image)).ConfigureAwait(true);
-        report.AppendLine($"Lectura en {clock.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture)} ms: {reading.Ficha}");
+        report.AppendLine($"Lectura en {Milliseconds(clock.Elapsed)}: {reading.Ficha}");
 
         foreach (var note in reading.Notes)
         {
@@ -132,8 +137,19 @@ internal static class DiagnosticReport
         tiReport.UseCapture(image, reading.Photo);
         tiReport.UseFicha(reading.Ficha);
 
+        clock.Restart();
         using var rendered = DocumentImage.Render(tiReport);
+        var drawing = clock.Elapsed;
         rendered.Save(reportImagePath);
-        report.AppendLine($"Informe TI: {Path.GetFileName(reportImagePath)} ({rendered.PixelSize.Width} x {rendered.PixelSize.Height} px)");
+        report.AppendLine($"Informe TI: {Path.GetFileName(reportImagePath)} ({rendered.PixelSize.Width} x {rendered.PixelSize.Height} px), dibujado en {Milliseconds(drawing)}");
     }
+
+    // Desde que el sistema creó el proceso: cuenta también lo que tarda en cargarse .NET.
+    private static TimeSpan SinceProcessStart()
+    {
+        using var process = Process.GetCurrentProcess();
+        return DateTime.Now - process.StartTime;
+    }
+
+    private static string Milliseconds(TimeSpan time) => ((long)time.TotalMilliseconds).ToString(CultureInfo.InvariantCulture) + " ms";
 }

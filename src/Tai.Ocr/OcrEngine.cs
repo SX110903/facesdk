@@ -16,7 +16,7 @@ public static class OcrEngine
     {
         try
         {
-            return new TesseractRecognizer(TesseractEngine.Open(ReadModel()));
+            return new TesseractRecognizer(OpenEngine());
         }
         catch (Exception e) when (e is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException)
         {
@@ -24,13 +24,24 @@ public static class OcrEngine
         }
     }
 
-    private static byte[] ReadModel()
+    private static TesseractEngine OpenEngine()
     {
-        using var stream = typeof(OcrEngine).Assembly.GetManifestResourceStream(ModelResource)
+        using var model = typeof(OcrEngine).Assembly.GetManifestResourceStream(ModelResource)
             ?? throw new OcrUnavailableException();
-        using var buffer = new MemoryStream((int)stream.Length);
-        stream.CopyTo(buffer);
-        return buffer.ToArray();
+
+        // El recurso ya está en memoria con la DLL y Tesseract se hace su propia copia al cargarlo:
+        // se le da tal cual, sin pasarlo antes por un array que no serviría para nada más.
+        if (model is UnmanagedMemoryStream inMemory)
+        {
+            unsafe
+            {
+                return TesseractEngine.Open(new ReadOnlySpan<byte>(inMemory.PositionPointer, checked((int)inMemory.Length)));
+            }
+        }
+
+        var copy = new byte[model.Length];
+        model.ReadExactly(copy);
+        return TesseractEngine.Open(copy);
     }
 }
 

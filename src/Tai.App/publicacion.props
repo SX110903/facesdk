@@ -23,6 +23,12 @@
     <HttpActivityPropagationSupport>false</HttpActivityPropagationSupport>
     <!-- Los pdb no entran en el paquete de todas formas; así tampoco ocupan en la CI. -->
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <!--
+      Con el PGO dinámico, cada método que se usa mucho se compila dos veces más: una para medir
+      cómo se usa y otra con lo medido. A Tai no le compensa: lo que tarda es nativo (Tesseract y
+      Skia) y el compilador seguía gastando CPU segundos después de leer una captura.
+    -->
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
 
   <!--
@@ -34,6 +40,38 @@
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'tesseract.dll' and '$(RuntimeIdentifier)' != 'win-x64'" />
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'libtesseract.so' and '$(RuntimeIdentifier)' != 'linux-x64'" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    Bibliotecas nativas que llegan con el runtime y con Avalonia y que Tai no carga nunca:
+    - Las de depurar: lo que usan los depuradores y las herramientas de diagnóstico para mirar el
+      proceso o un volcado (mscordaccore, mscordbi, DiaSymReader), el programa que escribe los
+      volcados (createdump, solo si se pide con DOTNET_DbgEnableMiniDump), los recolectores de
+      basura alternativos (clrgc y clrgcexp, solo con DOTNET_GCName) y las trazas de LTTng. Quien
+      tenga que depurar una versión publicada las baja con dotnet-symbol.
+    - ANGLE (av_libglesv2), que Avalonia solo carga para dibujar con la GPU, y Program.cs pide
+      dibujo por software. Si eso cambia, tiene que volver.
+    - msquic, que es HTTP/3: el recorte ya deja fuera System.Net.Quic, lo único que lo usa.
+  -->
+  <PropertyGroup>
+    <!-- Cada nombre entre dos ; para que solo coincida el nombre entero. -->
+    <UnusedNativeFiles>;createdump;createdump.exe;libmscordaccore.so;mscordaccore.dll;libmscordbi.so;mscordbi.dll;Microsoft.DiaSymReader.Native.amd64.dll;libclrgc.so;clrgc.dll;libclrgcexp.so;clrgcexp.dll;libcoreclrtraceptprovider.so;av_libglesv2.dll;msquic.dll;</UnusedNativeFiles>
+  </PropertyGroup>
+
+  <!--
+    Se quitan también de lo que lee GenerateDepsFile, igual que hace el recortador con lo que
+    elimina. Si Tai.deps.json nombrara un archivo que no está, Tai no arrancaría en los equipos
+    donde el host comprueba que existen: los que tienen la carpeta coreservicing de .NET Core.
+  -->
+  <Target Name="DropUnusedNativeFiles" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <UnusedNativeFile Include="@(ResolvedFileToPublish)" Condition="$(UnusedNativeFiles.Contains(';%(Filename)%(Extension);'))" />
+      <!-- La segunda copia de mscordaccore, que lleva la versión del runtime en el nombre. -->
+      <UnusedNativeFile Include="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('mscordaccore_'))" />
+      <ResolvedFileToPublish Remove="@(UnusedNativeFile)" />
+      <RuntimePackAsset Remove="@(UnusedNativeFile)" />
+      <NativeCopyLocalItems Remove="@(UnusedNativeFile)" />
     </ItemGroup>
   </Target>
 

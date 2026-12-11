@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Media;
+using Tai.App.Platform;
 using Velopack;
 
 namespace Tai.App;
@@ -12,6 +13,12 @@ internal static class Program
         // Antes que nada, y aquí mismo porque vpk lo comprueba al empaquetar: al instalar, actualizar
         // o desinstalar, Velopack arranca Tai con argumentos propios y lo termina desde esta línea.
         VelopackApp.Build().SetArgs(args).Run();
+
+        if (OperatingSystem.IsLinux())
+        {
+            LinuxHeap.ReturnLargeBlocksToSystem();
+        }
+
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

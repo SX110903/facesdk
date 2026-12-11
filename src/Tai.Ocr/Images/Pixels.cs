@@ -1,3 +1,4 @@
+using SkiaSharp;
 using Tai.Core.Ocr;
 
 namespace Tai.Ocr.Images;
@@ -8,36 +9,95 @@ internal readonly record struct Area(int X, int Y, int Width, int Height)
     public static Area Of(Box box, double scale) =>
         new((int)Math.Round(box.X * scale), (int)Math.Round(box.Y * scale),
             (int)Math.Round(box.Width * scale), (int)Math.Round(box.Height * scale));
+
+    public Area Inflate(int margin) => new(X - margin, Y - margin, Width + (2 * margin), Height + (2 * margin));
+
+    /// <summary>
+    /// La parte de una imagen de ese tamaño que se toca al leer este rectángulo. Lo que se sale
+    /// se lee del borde (<see cref="Pixels.ColorAt"/>), así que nunca queda vacía: como poco, el
+    /// borde más cercano.
+    /// </summary>
+    public Area Within(int width, int height)
+    {
+        var left = Math.Clamp(X, 0, width - 1);
+        var top = Math.Clamp(Y, 0, height - 1);
+        var right = Math.Clamp(X + Width, left + 1, width);
+        var bottom = Math.Clamp(Y + Height, top + 1, height);
+        return new Area(left, top, right - left, bottom - top);
+    }
 }
 
-/// <summary>Píxeles BGRA de una imagen, con lo que hace falta para recortar y pegar trozos.</summary>
-internal sealed class Pixels
+/// <summary>
+/// Píxeles BGRA de una imagen, con lo que hace falta para recortar y pegar trozos. Se leen donde
+/// los tiene Skia: una captura ampliada son decenas de megas y copiarla a un array costaba tiempo
+/// y memoria en cada pasada.
+/// </summary>
+internal sealed class Pixels : IDisposable
 {
+    /// <summary>Margen que <see cref="LastInkGroup"/> deja alrededor del número.</summary>
+    public const int InkPad = 2;
+
     // Diferencia de brillo con el fondo a partir de la cual un píxel es trazo y no ruido.
     private const int InkContrast = 80;
 
-    private readonly byte[] _bgra;
+    private readonly SKBitmap _bitmap;
+    private readonly IntPtr _address;
     private readonly int _width;
     private readonly int _height;
 
-    public Pixels(byte[] bgra, int width, int height)
+    /// <summary>Se queda con el bitmap, que tiene que ser BGRA sin relleno al final de las filas.</summary>
+    public Pixels(SKBitmap bitmap)
     {
-        _bgra = bgra;
-        _width = width;
-        _height = height;
+        if (bitmap.ColorType != SKColorType.Bgra8888 || bitmap.RowBytes != bitmap.Width * sizeof(int))
+        {
+            throw new ArgumentException("La imagen tiene que ser BGRA de 32 bits.", nameof(bitmap));
+        }
+
+        _bitmap = bitmap;
+        _address = bitmap.GetPixels();
+        _width = bitmap.Width;
+        _height = bitmap.Height;
     }
 
     public int Width => _width;
 
     public int Height => _height;
 
-    public static Pixels Blank(int width, int height) => new(new byte[width * height * 4], width, height);
+    // Un píxel por entero: azul en el byte bajo, luego verde, rojo y alfa.
+    private Span<int> Colors
+    {
+        get
+        {
+            unsafe
+            {
+                return new Span<int>((void*)_address, _width * _height);
+            }
+        }
+    }
+
+    /// <summary>Una imagen nueva del tamaño dado, con todo a cero.</summary>
+    public static Pixels Blank(int width, int height) => new(Allocate(width, height));
+
+    /// <summary>Reserva un bitmap BGRA a cero. Skia no toca la memoria hasta que se pinta en ella.</summary>
+    public static SKBitmap Allocate(int width, int height)
+    {
+        var bitmap = new SKBitmap();
+        if (!bitmap.TryAllocPixels(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul)))
+        {
+            bitmap.Dispose();
+            throw new InvalidDataException("No hay memoria para una imagen de ese tamaño.");
+        }
+
+        return bitmap;
+    }
+
+    public void Dispose() => _bitmap.Dispose();
 
     public int ColorAt(int x, int y)
     {
         x = Math.Max(0, Math.Min(_width - 1, x));
         y = Math.Max(0, Math.Min(_height - 1, y));
-        return BitConverter.ToInt32(_bgra, ((y * _width) + x) * 4);
+        return Colors[(y * _width) + x];
     }
 
     /// <summary>
@@ -63,8 +123,7 @@ internal sealed class Pixels
             .Where(y => Enumerable.Range(left, right - left + 1).Any(x => IsInk(x, y)))
             .ToList();
 
-        const int Pad = 2;
-        return new Area(left - Pad, rows[0] - Pad, right - left + 1 + (2 * Pad), rows[rows.Count - 1] - rows[0] + 1 + (2 * Pad));
+        return new Area(left, rows[0], right - left + 1, rows[rows.Count - 1] - rows[0] + 1).Inflate(InkPad);
 
         bool IsInk(int x, int y)
         {
@@ -73,14 +132,7 @@ internal sealed class Pixels
         }
     }
 
-    public void Fill(int color)
-    {
-        var bytes = BitConverter.GetBytes(color);
-        for (var i = 0; i < _bgra.Length; i += 4)
-        {
-            Buffer.BlockCopy(bytes, 0, _bgra, i, 4);
-        }
-    }
+    public void Fill(int color) => Colors.Fill(color);
 
     /// <summary>Copia un rectángulo de otra imagen, recortando lo que se salga de cualquiera de las dos.</summary>
     public void CopyFrom(Pixels source, Area from, Area to)
@@ -101,20 +153,19 @@ internal sealed class Pixels
                 continue;
             }
 
-            Buffer.BlockCopy(
-                source._bgra, ((sourceY * source.Width) + from.X + left) * 4,
-                _bgra, ((targetY * _width) + to.X + left) * 4,
-                copyWidth * 4);
+            source.Colors.Slice((sourceY * source.Width) + from.X + left, copyWidth)
+                .CopyTo(Colors.Slice((targetY * _width) + to.X + left, copyWidth));
         }
     }
 
     /// <summary>Escala de grises de 8 bits, tal cual.</summary>
     public byte[] ToGray()
     {
-        var gray = new byte[_width * _height];
-        for (var i = 0; i < gray.Length; i++)
+        var colors = Colors;
+        var gray = new byte[colors.Length];
+        for (var i = 0; i < colors.Length; i++)
         {
-            gray[i] = Luma(_bgra[(i * 4) + 2], _bgra[(i * 4) + 1], _bgra[i * 4]);
+            gray[i] = (byte)Brightness(colors[i]);
         }
 
         return gray;
@@ -127,18 +178,17 @@ internal sealed class Pixels
     /// </summary>
     public byte[] ToDarkTextOnLight()
     {
-        var gray = new byte[_width * _height];
-        var red = new bool[gray.Length];
+        var colors = Colors;
+        var gray = new byte[colors.Length];
         long total = 0;
         var counted = 0;
 
-        for (var i = 0; i < gray.Length; i++)
+        for (var i = 0; i < colors.Length; i++)
         {
-            int b = _bgra[i * 4], g = _bgra[(i * 4) + 1], r = _bgra[(i * 4) + 2];
-            gray[i] = Luma(r, g, b);
-            red[i] = IsRed(r, g, b);
+            var color = colors[i];
+            gray[i] = (byte)Brightness(color);
 
-            if (!red[i])
+            if (!IsRed(color))
             {
                 total += gray[i];
                 counted++;
@@ -147,9 +197,9 @@ internal sealed class Pixels
 
         var invert = total < 128L * Math.Max(1, counted);
 
-        for (var i = 0; i < gray.Length; i++)
+        for (var i = 0; i < colors.Length; i++)
         {
-            if (red[i])
+            if (IsRed(colors[i]))
             {
                 gray[i] = 255;
             }
@@ -162,9 +212,11 @@ internal sealed class Pixels
         return gray;
     }
 
+    private static bool IsRed(int color) => IsRed(Red(color), Green(color), Blue(color));
+
     private static bool IsRed(int red, int green, int blue) => red > 120 && green * 2 < red && blue * 2 < red;
 
-    private static byte Luma(int red, int green, int blue) => (byte)(((blue * 29) + (green * 150) + (red * 77)) >> 8);
+    private static int Luma(int red, int green, int blue) => ((blue * 29) + (green * 150) + (red * 77)) >> 8;
 
     private static int Blue(int color) => color & 0xFF;
 
