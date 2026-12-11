@@ -4,8 +4,7 @@ name: VirusTotal
 # genera para la etiqueta y las bibliotecas de Tesseract que van dentro de Tai. El resumen por motor
 # queda en el job; en las notas de la release se dejan los enlaces de los instaladores y, si faltaban,
 # las sumas SHA-256. Lo llama release.yml al publicar y se puede lanzar a mano para cualquier release.
-# El análisis necesita el secreto VT_API_KEY (la clave gratuita de VirusTotal); sin él avisa y solo
-# completa las sumas.
+# Sin el secreto VT_API_KEY se completan las sumas y el análisis queda pendiente en las notas.
 
 on:
   workflow_call:
@@ -30,6 +29,7 @@ jobs:
   analizar:
     name: Analizar la release
     runs-on: ubuntu-latest
+    concurrency: virustotal-${{ inputs.tag }}
     # Un instalador que VirusTotal no conoce tarda unos minutos en analizarse, y la API gratuita obliga a ir despacio.
     timeout-minutes: 60
     env:
@@ -88,18 +88,41 @@ jobs:
           cat resumen.md
           { echo "## VirusTotal: $TAG"; echo; cat resumen.md; } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Enlaces en las notas de la release
-        if: env.VT_API_KEY != ''
+      - name: Actualizar el análisis en las notas de la release
         run: |
-          gh release view "$TAG" --json body --jq .body > notas.md
-          if grep -q '^## Análisis en VirusTotal' notas.md; then
-            echo "Las notas ya llevan los enlaces."
-            exit 0
+          gh release view "$TAG" --json body > release.json
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          body = json.loads(Path("release.json").read_text())["body"]
+          heading = "## Análisis en VirusTotal"
+          section = re.search("^" + heading + r"[ \t]*\r?$.*?(?=^#{1,2}[ \t]|\Z)", body, re.MULTILINE | re.DOTALL)
+          links = Path("enlaces.md")
+          if links.exists():
+              installers = ("Tai-win-Setup.exe", "Tai-win-Portable.zip", "Tai.AppImage")
+              lines = links.read_text().splitlines()
+              results = [next(line for line in lines if line.startswith(f"- `{name}`")) for name in installers]
+              content = "Consulta el análisis de cada descarga en VirusTotal.\n\n" + "\n".join(results)
+          elif section:
+              # Una ejecución sin clave conserva los resultados publicados anteriormente.
+              raise SystemExit(0)
+          else:
+              content = "El análisis de esta versión está pendiente."
+
+          replacement = heading + "\n\n" + content + "\n"
+          if section:
+              suffix = body[section.end():]
+              updated = body[:section.start()] + replacement + ("\n" if suffix else "") + suffix
+          else:
+              updated = (body.rstrip("\r\n") + "\n\n" if body else "") + replacement
+          if updated != body:
+              Path("notas-actualizadas.md").write_bytes(updated.encode("utf-8"))
+          PY
+          if [ -f notas-actualizadas.md ]; then
+            gh release edit "$TAG" --notes-file notas-actualizadas.md
           fi
-          printf '\n## Análisis en VirusTotal\n\nCada instalador, analizado por los antivirus de VirusTotal:\n\n' >> notas.md
-          # Solo los instaladores; el código y las bibliotecas se miran en el resumen del job.
-          grep -F -e '`Tai-win-Setup.exe`' -e '`Tai-win-Portable.zip`' -e '`Tai.AppImage`' enlaces.md >> notas.md
-          gh release edit "$TAG" --notes-file notas.md
 
       # Un falso positivo no tumba la release: se avisa y lo mira el mantenedor.
       - name: Avisar si algún antivirus marca algo

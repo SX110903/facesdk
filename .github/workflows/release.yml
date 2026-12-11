@@ -242,6 +242,7 @@ jobs:
           EOF
           printf '\n## Sumas SHA-256\n\n' >> "$RUNNER_TEMP/notas.md"
           sed 's/^/    /' dist/SHA256SUMS.txt >> "$RUNNER_TEMP/notas.md"
+          printf '\n## Análisis en VirusTotal\n\nEl análisis de esta versión está pendiente.\n' >> "$RUNNER_TEMP/notas.md"
 
           opciones=(--title "Tai $VERSION" --notes-file "$RUNNER_TEMP/notas.md")
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
